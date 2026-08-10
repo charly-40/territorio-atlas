@@ -1,0 +1,13 @@
+[
+  {
+    "id": "DEFAULT",
+    "permite_surtido": false,
+    "mostrar_sabores": true,
+    "modo_captura": "producto",
+    "venta_fraccionada": true,
+    "captura_minima_piezas": 1,
+    "incremento_piezas": 1,
+    "unidad_venta_piezas": 1,
+    "mezcla_marcas": []
+  }
+]

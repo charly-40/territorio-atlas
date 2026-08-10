@@ -1,0 +1,180 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../controllers/map_screen_controller.dart';
+import '../license/license_service.dart';
+import '../map/local_tile_provider.dart';
+import '../services/operation_context_service.dart';
+import '../widgets/client_info_panel.dart';
+import '../widgets/client_marker_layer.dart';
+import '../widgets/map_move_mode_banner.dart';
+
+class FollowOperationScreen extends StatefulWidget {
+  final LicenseService licenseService;
+  final int? route;
+  final int? frequency;
+  final List<int> guideSessionIds;
+
+  const FollowOperationScreen({
+    super.key,
+    required this.licenseService,
+    this.route,
+    this.frequency,
+    this.guideSessionIds = const [],
+  });
+
+  @override
+  State<FollowOperationScreen> createState() => _FollowOperationScreenState();
+}
+
+class _FollowOperationScreenState extends State<FollowOperationScreen> {
+  final MapController _mapController = MapController();
+  late final MapScreenController _controller;
+
+  int? get _route => widget.route ?? OperationContextService.activeRoute;
+  int? get _frequency =>
+      widget.frequency ?? OperationContextService.activeFrequency;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = MapScreenController(mapController: _mapController)
+      ..onEvent = (message) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      };
+
+    _startFollowPipeline();
+  }
+
+  Future<void> _startFollowPipeline() async {
+    await _controller.initialize(
+      followMode: true,
+      route: _route,
+      frequency: _frequency,
+    );
+
+    if (!mounted) return;
+    await _controller.loadSessions();
+    if (!mounted) return;
+    if (widget.guideSessionIds.isNotEmpty) {
+      await _controller.interactor.loadGuideSessions(widget.guideSessionIds);
+      if (!mounted) return;
+    }
+    await _controller.initLocation();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Color _clientMarkerColor(int frequency) {
+    return _controller.clientMarkerColor(frequency);
+  }
+
+  Future<void> _finishDay() async {
+    await _controller.handleStop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Seguimiento'),
+                Text(
+                  'Ruta ${_controller.logic.activeRoute ?? _route ?? '-'} · '
+                  'Frecuencia ${_controller.logic.activeFrequency ?? _frequency ?? '-'}',
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'finishFollowDay',
+            backgroundColor: Colors.red,
+            icon: const Icon(Icons.stop),
+            label: const Text('Finalizar día'),
+            onPressed: _finishDay,
+          ),
+          body: Stack(
+            children: [
+              FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: const LatLng(19.4326, -99.1332),
+                  initialZoom: 15,
+                  onTap: (tapPos, point) async {
+                    await _controller.handleMapTap(context, point);
+                  },
+                ),
+                children: [
+                  TileLayer(
+                    tileProvider: LocalTileProvider(),
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.tracker_osm',
+                  ),
+                  if (_controller.guidePolylines.isNotEmpty)
+                    PolylineLayer(polylines: _controller.guidePolylines),
+                  ClientMarkerLayer(
+                    clients: _controller.clients,
+                    followMode: true,
+                    visitedToday: _controller.visitedToday,
+                    visitedSession: _controller.visitedSession,
+                    selectedClientId: _controller.selectedClient?['id'],
+                    getColor: _clientMarkerColor,
+                    onTap: (client) async {
+                      await _controller.handleClientMarkerTap(context, client);
+                    },
+                    onDoubleTap: (client) async {
+                      await _controller.handleClientDoubleTap(context, client);
+                    },
+                  ),
+                  if (_controller.currentPosition != null)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: _controller.currentPosition!,
+                          width: 40,
+                          height: 40,
+                          child: const Icon(
+                            Icons.my_location,
+                            color: Colors.blue,
+                            size: 30,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              ClientInfoPanel(
+                client: _controller.selectedClient,
+                contextData: _controller.logic.currentContext,
+                onClientUpdated: () async {
+                  await _controller.handleClientUpdated();
+                },
+              ),
+              if (_controller.moveClientMode)
+                MapMoveModeBanner(
+                  onCancel: _controller.stopMoveClient,
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

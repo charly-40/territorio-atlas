@@ -1,0 +1,698 @@
+# Territorio Atlas — Constitución Operacional v1
+
+## Filosofía General
+
+Territorio Atlas NO es solamente una aplicación de mapas.
+
+Atlas es una plataforma operacional territorial-comercial diseñada para:
+
+* operar rutas en campo,
+* depurar información incorrecta del ERP,
+* aprender recorridos reales,
+* asistir comercialmente al vendedor,
+* y generar inteligencia operacional.
+
+Atlas trabaja principalmente offline.
+
+El sistema está pensado para operación real de preventa.
+
+El operador humano tiene prioridad sobre el GPS.
+
+---
+
+# 1. Arquitectura General
+
+Atlas se divide en grandes capas funcionales:
+
+## 1.1 Capa Territorial
+
+Responsable de:
+
+* GPS
+* mapas
+* clientes
+* recorridos
+* seguimiento
+* aprendizaje territorial
+* reubicación de clientes
+* altas territoriales
+
+---
+
+## 1.2 Capa Comercial
+
+Responsable de:
+
+* historial de ventas
+* hábitos de compra
+* sugerido de pedidos
+* inteligencia comercial
+* análisis de frecuencia
+* homogeneidad de compras
+
+---
+
+## 1.3 Capa Promocional
+
+Responsable de:
+
+* promociones activas
+* descuentos
+* combos
+* regalos
+* oportunidades comerciales
+
+---
+
+## 1.4 Capa Estructural
+
+Responsable de:
+
+* catálogo de productos
+* familias comerciales
+* variantes/sabores
+* relaciones promocionales
+
+---
+
+## 1.5 Capa Administrativa
+
+Responsable de:
+
+* reportes
+* saneamiento ERP
+* bitácoras
+* exportaciones TXT
+* comunicación CRS
+
+---
+
+## 1.6 Capa Licenciamiento
+
+Responsable de:
+
+* tokens
+* trial
+* activación
+* expiración
+* validación GitHub
+
+---
+
+## 1.7 Capa Cloud-Light
+
+Atlas NO depende totalmente del cloud.
+
+GitHub solamente se utiliza para:
+
+* catálogo dinámico
+* promociones activas
+* licencias
+
+Atlas debe seguir funcionando offline.
+
+---
+
+# 2. Flujo Operacional Maestro
+
+## 2.1 Instalación Inicial
+
+Flujo:
+
+Instalar Atlas
+↓
+Abrir Atlas
+↓
+Verificar si existen datos
+
+---
+
+## 2.2 Estado Vacío
+
+Si NO existen clientes:
+
+Atlas entra automáticamente en:
+
+"Preparación Operacional"
+
+Esta pantalla debe explicar:
+
+* Atlas requiere la base del ERP FROG/FROID
+* La base se genera desde FROID Android
+* La carpeta esperada es "FROID"
+* El usuario debe importar la base
+
+Atlas NO debe mostrar:
+
+* dashboard roto
+* rutas vacías
+* errores de operación
+
+---
+
+## 2.3 Importación Inicial ERP
+
+Atlas importa la base generada por FROG/FROID.
+
+La base:
+
+* ya contiene rutas,
+* clientes,
+* coordenadas,
+* historial,
+* orden inicial.
+
+Atlas confía completamente en esta base.
+
+No existen clientes sin coordenadas.
+
+No existen registros incompletos.
+
+---
+
+## 2.4 Operación Normal
+
+Flujo:
+
+Abrir Atlas
+↓
+Seleccionar ruta/frecuencia
+↓
+Entrar a Territorio
+↓
+Elegir herramienta operacional
+
+---
+
+# 3. Herramientas Territoriales
+
+Atlas NO maneja varios mapas distintos.
+
+Utiliza el mismo motor territorial con diferentes responsabilidades operacionales.
+
+---
+
+## 3.1 Seguimiento Simple
+
+Objetivo:
+
+Operación cotidiana.
+
+Características:
+
+* clientes visitados cambian de color
+* clientes pendientes permanecen visibles
+* seguimiento GPS
+* selección automática por proximidad
+* edición rápida
+* reubicación permitida
+
+NO incluye:
+
+* aprendizaje
+* reordenamiento
+* reconstrucción secuencial
+
+---
+
+### Widget Contextual Operacional
+
+Cuando un cliente es detectado por proximidad:
+
+Aparece un widget contextual.
+
+Este widget muestra:
+
+* nombre negocio
+* responsable
+* distancia
+* estado visita
+
+Y contiene:
+
+## Botón 1 — Historial Comercial
+
+Muestra:
+
+* marcas manejadas
+* presentaciones
+* historial ventas
+* comportamiento comercial
+
+## Botón 2 — Pedido Sugerido
+
+Muestra:
+
+* sugerido comercial
+* oportunidades
+* promociones aplicables
+
+---
+
+### Edición Rápida
+
+Al hacer doble clic en el widget:
+
+Se habilita edición rápida.
+
+Permitido:
+
+* nombre negocio
+* responsable
+* observaciones
+* reubicación territorial
+
+NO permitido:
+
+* cambiar ruta
+* cambiar frecuencia
+* cambiar orden operacional
+
+---
+
+## 3.2 Aprendizaje Operacional
+
+Objetivo:
+
+Aprender el recorrido real.
+
+Características:
+
+* seguimiento GPS
+* secuencia real
+* consecutivos
+* reconstrucción operacional
+* reordenamiento futuro
+
+Aquí el orden sí importa.
+
+El aprendizaje NO reemplaza operación cotidiana.
+
+Es una herramienta especializada.
+
+---
+
+## 3.3 Altas y Trazado Territorial
+
+Objetivo:
+
+Construcción territorial.
+
+Características:
+
+* altas clientes
+* capturar ubicaciones
+* grabar recorridos
+* trazar rutas
+* construir guías
+
+NO es seguimiento.
+
+NO es aprendizaje.
+
+---
+
+# 4. GPS y Proximidad
+
+Atlas utiliza GPS para detectar proximidad.
+
+Pero:
+
+El operador humano tiene prioridad sobre el GPS.
+
+El GPS ayuda.
+
+NO define la verdad absoluta.
+
+---
+
+## 4.1 Registro Automático
+
+Las visitas se registran automáticamente por proximidad.
+
+El tap manual NO debe registrar visitas.
+
+El tap manual solo selecciona clientes.
+
+---
+
+## 4.2 Reubicación Territorial
+
+Flujo:
+
+Doble clic cliente
+↓
+Confirmación mover cliente
+↓
+Modo selección nueva posición
+↓
+Usuario navega mapa libremente
+↓
+Usuario selecciona nueva posición
+↓
+Confirmación final
+↓
+Guardar nueva ubicación
+
+---
+
+### Reglas de Reubicación
+
+Durante reubicación:
+
+* bloquear registros GPS automáticos
+* ocultar acciones normales
+* mostrar modo reubicación visible
+
+---
+
+### Bitácora Territorial
+
+NO guardar coordenadas intermedias.
+
+Solo guardar:
+
+* ubicación anterior
+* ubicación final
+* fecha
+* usuario
+
+---
+
+# 5. Inteligencia Comercial
+
+El sugerido comercial se construye por etapas.
+
+---
+
+## 5.1 Catálogo
+
+El catálogo define:
+
+* productos
+* familias
+* variantes
+* estructura comercial
+
+El catálogo es dinámico.
+
+Se actualiza desde GitHub.
+
+---
+
+## 5.2 Historial
+
+Atlas analiza:
+
+* frecuencia compra
+* hábitos
+* homogeneidad
+* comportamiento
+* temporalidad
+
+---
+
+## 5.3 Sugerido Base
+
+Atlas genera un pedido sugerido basado en comportamiento real.
+
+El sugerido debe ser explicable.
+
+Ejemplos:
+
+* promedio últimas visitas
+* frecuencia habitual
+* tiempo desde última compra
+
+---
+
+## 5.4 Motor Promocional
+
+Las promociones NO reemplazan el sugerido.
+
+Las promociones complementan el sugerido.
+
+Objetivo:
+
+Proponer complementos inteligentes para alcanzar promociones activas.
+
+---
+
+## 5.5 Pedido Final
+
+Flujo comercial:
+
+Catálogo
+↓
+Historial
+↓
+Análisis hábitos
+↓
+Sugerido base
+↓
+Promociones activas
+↓
+Pedido final
+
+---
+
+# 6. Catálogo de Productos
+
+El catálogo contiene:
+
+## id_maestro
+
+Representa familias comerciales.
+
+Ejemplo:
+
+Jarritos 600.
+
+---
+
+## id_producto
+
+Representa variantes específicas.
+
+Ejemplo:
+
+* mandarina
+* piña
+* tamarindo
+
+---
+
+## id_promocion
+
+Representa grupos promocionales compatibles.
+
+Ejemplo:
+
+"600 ML__PET"
+
+---
+
+# 7. Promociones
+
+Las promociones son dinámicas.
+
+Se descargan desde GitHub.
+
+Las promociones cambian semanalmente.
+
+Las promociones NO desaparecen.
+
+Simplemente:
+
+* algunas se activan
+* otras se desactivan
+
+---
+
+## Tipos de Promoción
+
+Atlas soporta:
+
+* descuento fijo
+* descuento escalonado
+* regalos
+* combos
+
+---
+
+# 8. Saneamiento ERP
+
+Atlas NO reemplaza FROG.
+
+Atlas depura territorialmente el ERP.
+
+---
+
+## Flujo
+
+FROG/FROID
+↓
+Importación inicial
+↓
+Atlas opera
+↓
+Atlas detecta errores
+↓
+Atlas genera reporte TXT
+↓
+CRS corrige FROG
+↓
+Ambos sistemas vuelven a alinearse
+
+---
+
+## Reportes
+
+Los reportes se comparten por:
+
+* WhatsApp
+* correo
+* SMS
+* cualquier medio
+
+Formato:
+
+TXT.
+
+---
+
+## Tipos de Movimiento
+
+Atlas puede reportar:
+
+* altas
+* bajas
+* reubicaciones
+* correcciones
+
+---
+
+## CRS
+
+El responsable de aplicar cambios en FROG es el CRS.
+
+---
+
+# 9. Licenciamiento
+
+Atlas utiliza licenciamiento híbrido.
+
+---
+
+## 9.1 Primer Acceso
+
+El usuario requiere:
+
+* token válido
+
+El token se valida en GitHub.
+
+---
+
+## 9.2 Trial
+
+El token inicial permite:
+
+5 accesos.
+
+Durante trial:
+
+* se muestra aviso trial
+* se muestran accesos restantes
+* se solicita ID dispositivo
+
+---
+
+## 9.3 Activación Completa
+
+El usuario envía:
+
+* device id
+
+Por:
+
+* WhatsApp
+* correo
+* SMS
+* cualquier medio
+
+El administrador registra:
+
+* token
+* device id
+* expiración
+
+---
+
+## 9.4 Estados Licencia
+
+Atlas puede estar en:
+
+### FULL
+
+Licencia válida.
+
+### TRIAL
+
+Accesos limitados.
+
+### EXPIRADA
+
+Acceso bloqueado.
+
+### SIN ACTIVAR
+
+Sin token válido.
+
+---
+
+# 10. Filosofía Arquitectónica
+
+Reglas maestras:
+
+* No mezclar responsabilidades.
+* El operador tiene prioridad sobre GPS.
+* El mapa NO debe contener lógica comercial pesada.
+* La inteligencia comercial debe ser contextual.
+* El seguimiento cotidiano debe mantenerse rápido.
+* Las promociones complementan, NO reemplazan.
+* Atlas debe trabajar offline.
+* GitHub funciona como infraestructura ligera.
+* Atlas NO reemplaza FROG.
+* Atlas depura y mejora operación real.
+
+---
+
+# 11. Estado Actual del Proyecto
+
+Actualmente Atlas ya contiene:
+
+* motor territorial
+* seguimiento
+* aprendizaje inicial
+* reubicación
+* catálogo dinámico
+* promociones dinámicas
+* sugerido comercial
+* licenciamiento
+* saneamiento ERP
+* exportación TXT
+* operación offline
+
+---
+
+# 12. Objetivo Final
+
+Territorio Atlas busca convertirse en:
+
+* plataforma territorial operacional,
+* sistema de inteligencia comercial,
+* motor de saneamiento ERP,
+* y asistente operativo para preventa en campo.
+
+Fin del documento.

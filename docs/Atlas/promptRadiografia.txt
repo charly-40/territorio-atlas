@@ -1,0 +1,306 @@
+Quiero que hagas una auditoría TOTAL y PROFUNDA del proyecto completo llamado “Territorio Atlas”.
+
+NO quiero un resumen superficial.
+NO quiero solo documentación genérica.
+Quiero un MAPA OPERATIVO COMPLETO DEL SISTEMA.
+
+Tu tarea es analizar TODO el código fuente, arquitectura, dependencias, navegación, servicios, modelos, flujos de datos, SQLite, UI, lógica comercial y relaciones internas.
+
+# OBJETIVO PRINCIPAL
+
+Generar un reporte técnico extremadamente detallado que me permita:
+
+1. Entender cómo funciona realmente Territorio Atlas.
+2. Saber qué archivo controla cada función.
+3. Saber qué archivos debo modificar para cambiar cualquier comportamiento.
+4. Detectar dependencias ocultas.
+5. Detectar riesgos de romper otras funciones.
+6. Entender el flujo completo de datos desde SQLite hasta la interfaz.
+7. Tener un mapa navegable del sistema.
+
+# IMPORTANTE
+
+NO ASUMAS.
+NO INVENTES.
+Si algo no puede deducirse del código, indícalo explícitamente.
+
+NO OMITAS ARCHIVOS IMPORTANTES aunque parezcan pequeños.
+
+ANALIZA TODO EL PROYECTO RECURSIVAMENTE.
+
+# QUIERO QUE ANALICES
+
+## 1. Arquitectura General
+
+Explica:
+
+- estructura global del proyecto
+- patrón arquitectónico utilizado
+- separación entre UI, lógica y datos
+- flujo principal de ejecución
+- inicialización de la app
+- manejo de estado
+- dependencias críticas
+
+Genera diagramas textuales.
+
+Ejemplo:
+
+main.dart
+  ↓
+App
+  ↓
+Navigation
+  ↓
+Page X
+  ↓
+Service Y
+  ↓
+SQLite
+
+# 2. MAPA TOTAL DE ARCHIVOS
+
+Genera una tabla COMPLETA:
+
+| Archivo | Función real | Importancia | Quién lo usa | Qué rompe si se modifica |
+
+Incluye:
+
+- pages
+- services
+- models
+- widgets
+- repositories
+- database
+- utils
+- providers
+- helpers
+- config
+- cualquier archivo relevante
+
+# 3. MAPA DE FUNCIONES DEL SISTEMA
+
+Por cada función importante del sistema:
+
+- nombre funcional real
+- qué hace
+- qué archivos participan
+- flujo completo
+- entrada de datos
+- salida de datos
+- dependencias
+- riesgos
+
+Ejemplo:
+
+## Recomendaciones Inteligentes
+
+Archivos involucrados:
+- recommendation_service.dart
+- customer_intelligence_service.dart
+- recommendations_page.dart
+- sqlite_service.dart
+
+Flujo:
+SQLite
+ → RecommendationService
+ → cálculo de score
+ → filtrado
+ → RecommendationsPage
+ → UI
+
+Modificar:
+- lógica → recommendation_service.dart
+- UI → recommendations_page.dart
+- origen de datos → sqlite_service.dart
+
+Riesgos:
+- romper cálculo de prioridad
+- inconsistencias de clientes
+
+# 4. RELACIONES ENTRE ARCHIVOS
+
+Detecta:
+
+- imports
+- dependencias reales
+- llamadas cruzadas
+- archivos acoplados
+- servicios compartidos
+- módulos peligrosamente conectados
+
+Quiero un “mapa de relaciones”.
+
+# 5. FLUJOS DE DATOS
+
+Explica TODOS los flujos importantes:
+
+- SQLite → servicios → UI
+- JSON → modelos → widgets
+- cache
+- cálculos
+- promociones
+- pedidos sugeridos
+- clientes
+- navegación
+- catálogos
+- imágenes
+- offline
+- sincronización
+
+# 6. SQLITE
+
+Analiza profundamente:
+
+- tablas usadas
+- queries
+- joins
+- frecuencia de acceso
+- archivos responsables
+- riesgos de duplicidad
+- dependencias críticas
+
+Detecta:
+- tablas redundantes
+- queries repetidas
+- cuellos de botella
+- posibles errores de integridad
+
+# 7. FUNCIONES CRÍTICAS
+
+Identifica:
+
+- funciones núcleo del sistema
+- archivos que NO deben tocarse sin cuidado
+- funciones reutilizadas por muchas pantallas
+- archivos altamente acoplados
+
+Clasifica:
+- BAJO RIESGO
+- MEDIO RIESGO
+- ALTO RIESGO
+
+# 8. MAPA DE MODIFICACIONES
+
+ESTA ES LA PARTE MÁS IMPORTANTE.
+
+Quiero un apartado llamado:
+
+# “SI QUIERO CAMBIAR X, DEBO MODIFICAR…”
+
+Ejemplos:
+
+- cambiar lógica de recomendaciones
+- cambiar promociones
+- cambiar cálculo de prioridad
+- cambiar navegación
+- cambiar diseño de tarjetas
+- cambiar búsqueda
+- cambiar SQLite
+- cambiar cache
+- cambiar catálogo
+- cambiar detalle de producto
+- cambiar clientes
+- cambiar filtros
+- cambiar predicciones
+
+Y para cada caso:
+
+- archivos exactos
+- funciones exactas
+- dependencias relacionadas
+- riesgos secundarios
+- archivos adicionales que podrían verse afectados
+
+# 9. DETECCIÓN DE PROBLEMAS
+
+Detecta:
+
+- código duplicado
+- lógica repetida
+- acoplamiento excesivo
+- archivos gigantes
+- responsabilidades mezcladas
+- posibles memory leaks
+- queries peligrosas
+- imports innecesarios
+- arquitectura frágil
+- dependencias circulares
+- puntos difíciles de escalar
+
+# 10. RECOMENDACIONES
+
+Propón:
+
+- mejoras arquitectónicas
+- modularización
+- separación de responsabilidades
+- optimización
+- archivos que conviene dividir
+- servicios que deberían centralizarse
+
+PERO:
+NO propongas reescrituras innecesarias.
+Prioriza estabilidad.
+
+# FORMATO DE RESPUESTA
+
+Genera:
+
+1. Resumen ejecutivo
+2. Arquitectura general
+3. Mapa completo de archivos
+4. Mapa de relaciones
+5. Mapa de funciones
+6. Flujos de datos
+7. Riesgos
+8. Mapa de modificaciones
+9. Problemas detectados
+10. Recomendaciones
+
+# MUY IMPORTANTE
+
+Cuando expliques algo:
+- SIEMPRE menciona archivos exactos.
+- SIEMPRE menciona funciones exactas.
+- SIEMPRE explica relaciones reales encontradas en el código.
+- NO des teoría genérica.
+
+# EXTRA
+
+Quiero que generes además:
+
+## MATRIZ DE IMPACTO
+
+Tabla:
+
+| Quiero cambiar | Archivo principal | Archivos secundarios | Riesgo |
+
+Y:
+
+## MAPA MAESTRO DEL SISTEMA
+
+Una representación jerárquica TOTAL del proyecto.
+
+Ejemplo:
+
+UI
+ ├── recommendations_page.dart
+ ├── customer_page.dart
+
+Services
+ ├── recommendation_service.dart
+ ├── promotion_engine.dart
+
+Database
+ ├── sqlite_service.dart
+
+etc.
+
+# PRIORIDAD
+
+Precisión > velocidad.
+
+Analiza TODO antes de concluir.
+
+

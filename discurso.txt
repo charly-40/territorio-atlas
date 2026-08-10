@@ -1,0 +1,220 @@
+# Presentación de Territorio Atlas
+
+Buenos días.
+
+Antes de hablarles de Territorio Atlas, me gustaría hablarles de algo más importante.
+
+Yo no soy una empresa de software.
+
+Soy preventista.
+
+Durante años he recorrido rutas, he visitado clientes, he trabajado con FROID y he vivido exactamente los mismos problemas que vive cualquier preventista de esta empresa.
+
+Y precisamente por eso nació Territorio Atlas.
+
+No nació en una oficina.
+
+No nació en un laboratorio.
+
+Nació en la calle.
+
+Nació mientras hacía mi recorrido diario.
+
+Con el tiempo me di cuenta de algo que considero muy importante.
+
+Los mayores problemas de la preventa no son las personas.
+
+Son la información.
+
+Hoy la información más valiosa de una ruta vive en la memoria del preventista y no en el sistema.
+
+Eso representa un riesgo enorme para cualquier empresa.
+
+Permítanme darles algunos ejemplos.
+
+¿Qué sucede cuando un preventista sale de vacaciones?
+
+La empresa tiene que buscar un suplente.
+
+Ese suplente quizá conozca el proceso de venta, pero no conoce la ruta.
+
+No conoce a los clientes.
+
+No sabe quién compra únicamente por las mañanas.
+
+No sabe qué cliente requiere un trato especial.
+
+No sabe quién siempre pide crédito.
+
+No sabe quién prefiere que primero le acomoden el producto antes de levantar el pedido.
+
+Toda esa experiencia vive únicamente en la memoria del preventista titular.
+
+Con Territorio Atlas eso cambia.
+
+Cada cliente cuenta con observaciones permanentes que acompañan la visita.
+
+No importa quién realice el recorrido.
+
+Atlas le recuerda todo aquello que el preventista titular aprendió durante años.
+
+Ahora pensemos en otro escenario.
+
+Un preventista renuncia.
+
+Se incapacita.
+
+Se cambia de ruta.
+
+Se jubila.
+
+O simplemente falta un día.
+
+¿Qué ocurre?
+
+La empresa pierde años de experiencia acumulada.
+
+Hay clientes que dejan de visitarse.
+
+Otros reciben un servicio diferente.
+
+Y algunos incluso terminan cambiando de proveedor.
+
+No porque el nuevo preventista sea malo.
+
+Sino porque el conocimiento nunca estuvo en el sistema.
+
+Estaba únicamente en la cabeza de una persona.
+
+Con Atlas ese conocimiento permanece dentro de la empresa.
+
+Ya no pertenece únicamente al preventista.
+
+Pertenece a la organización.
+
+Otro problema muy común es la capacitación.
+
+Cuando un preventista nuevo llega a una ruta, normalmente debe acompañar durante varios días al preventista titular.
+
+Eso retrasa vacaciones, genera costos adicionales y consume tiempo de dos personas.
+
+Con Atlas gran parte de ese conocimiento ya está documentado.
+
+El sistema guía al nuevo preventista durante todo el recorrido.
+
+No reemplaza la experiencia del titular.
+
+Pero reduce considerablemente la curva de aprendizaje.
+
+Ahora hablemos de promociones.
+
+Cada semana cambian promociones, descuentos, regalos y combos.
+
+Como preventista puedo decirles algo con toda honestidad.
+
+Es imposible memorizar todas las promociones.
+
+Muchas veces terminamos consultando hojas impresas o "acordeones".
+
+Y en ocasiones, por la presión del tiempo, simplemente dejamos de ofrecer algunas promociones.
+
+Eso significa ventas perdidas.
+
+Con Territorio Atlas el preventista ya no necesita memorizar promociones.
+
+Mientras captura el pedido del cliente, Atlas analiza automáticamente las promociones disponibles y, al terminar la captura, propone únicamente aquellas que realmente benefician al cliente.
+
+No hay que recordar folios.
+
+No hay que buscar promociones.
+
+No hay que hacer cálculos.
+
+Atlas lo hace automáticamente.
+
+Otro caso muy frecuente es cuando el cliente olvida pedir algún producto.
+
+Y el preventista también olvida ofrecerlo.
+
+Todos hemos vivido esa situación.
+
+El cliente recuerda el producto cuando ya pasó el camión repartidor o cuando el reparto ya no puede surtirlo.
+
+Eso representa una venta perdida para la empresa y una oportunidad perdida para el cliente.
+
+Territorio Atlas analiza el historial de compra y ayuda al preventista a detectar productos que normalmente compra ese cliente y que en esta ocasión no solicitó.
+
+No obliga al cliente a comprarlos.
+
+Simplemente ayuda al preventista a no olvidar ofrecerlos.
+
+Y quiero aclarar algo muy importante.
+
+Territorio Atlas no intenta sustituir el criterio del preventista.
+
+Durante mucho tiempo pensé que la inteligencia artificial debía construir automáticamente el pedido del cliente.
+
+Después de muchas pruebas entendí que estaba equivocado.
+
+El pedido siempre nace de la necesidad real del cliente.
+
+El preventista captura exactamente lo que el cliente solicita.
+
+Solo cuando el pedido está terminado, Atlas analiza toda la información disponible y propone mejoras.
+
+Por ejemplo:
+
+"Si agrega dos cajas más, obtiene ocho Mineralitas."
+
+O bien:
+
+"Hace varias visitas que no compra Tamarindo."
+
+O también:
+
+"Faltan cuatro piezas para cerrar la caja."
+
+Es decir, Atlas nunca interrumpe la venta.
+
+La fortalece.
+
+Hay otro aspecto que considero todavía más importante.
+
+Los sistemas tradicionales registran lo que ya ocurrió.
+
+Territorio Atlas participa mientras la venta está sucediendo.
+
+No registra únicamente pedidos.
+
+Ayuda a construir mejores pedidos.
+
+Pero siempre respetando la decisión del cliente y la experiencia del preventista.
+
+Finalmente quiero compartirles cuál fue el objetivo principal de este proyecto.
+
+Nunca quise desarrollar otro ERP.
+
+Tampoco otra aplicación llena de indicadores, porcentajes y estadísticas.
+
+Quise desarrollar un copiloto inteligente para preventistas.
+
+Una herramienta que permita vender exactamente como hoy lo hacen, pero con menos esfuerzo, menos errores y mejores argumentos comerciales.
+
+En pocas palabras:
+
+Territorio Atlas no reemplaza la experiencia de sus mejores preventistas.
+
+La conserva.
+
+La organiza.
+
+La comparte.
+
+Y la pone al alcance de toda la fuerza de ventas.
+
+Porque cuando el conocimiento deja de depender de una sola persona y pasa a formar parte de la empresa, toda la organización se vuelve más fuerte.
+
+Muchas gracias.
+
+
+Hoy, cuando un gran preventista se va, también se va una parte del conocimiento de la empresa. Mi objetivo con Territorio Atlas es que eso nunca vuelva a suceder.

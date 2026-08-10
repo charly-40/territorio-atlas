@@ -1,0 +1,365 @@
+REPORTE DE CAMBIOS CRITICOS - TERRITORIO ATLAS
+
+Objetivo:
+Mapa operativo para modificar promociones, tracking, mapa, recomendaciones e imports ERP.
+
+============================================================
+1. PROMOCIONES
+============================================================
+
+Archivos principales:
+
+- lib/services/promotions/promotion_repository.dart
+  Metodos:
+  - loadPromotions()
+  - _saveCache()
+  - _readCache()
+
+- lib/services/promotion_parser.dart
+  Metodos:
+  - parse()
+  - _parsePromotion()
+  - _parseCombo()
+  - _parseFixedDiscount()
+  - _parseTieredDiscount()
+  - _parseGift()
+  - _parseBenefit()
+
+- lib/services/promotions/promotion_opportunity_engine.dart
+  Metodos:
+  - evaluate()
+  - _evaluateComboOpportunity()
+  - _normalizeCart()
+  - _calculatePotentialBenefit()
+  - _buildComboMessage()
+
+- lib/screens/order_summary_page.dart
+  Metodo:
+  - loadPromotions()
+
+Modelos relacionados:
+
+- lib/models/promotions/promotion.dart
+- lib/models/promotions/combo_promotion.dart
+- lib/models/promotions/combo_requirement.dart
+- lib/models/promotions/promotion_benefit.dart
+- lib/models/promotions/promotion_opportunity.dart
+
+Dependencias:
+
+- ProductCatalogService.loadCatalogMap()
+- CommercialCart.currentPA
+- JSON remoto promociones.json
+- IDs de producto del catalogo
+
+Riesgos:
+
+- Cambiar el JSON rompe PromotionParser.
+- Cambiar IDs rompe PromotionOpportunityEngine.
+- Actualmente OrderSummaryPage solo muestra oportunidades de combos; descuentos/regalos se parsean, pero no se explotan completamente en UI.
+- Hay cache de promociones en PromotionRepository; si cambias formato, puede quedar cache vieja incompatible.
+
+Orden correcto:
+
+1. Cambiar modelos si el formato de promocion cambia.
+2. Cambiar PromotionParser.
+3. Cambiar PromotionOpportunityEngine.
+4. Cambiar OrderSummaryPage.
+5. Probar con JSON remoto y cache local.
+
+============================================================
+2. TRACKING / SEGUIMIENTO
+============================================================
+
+Archivos principales:
+
+- lib/controllers/map_controller.dart
+  Metodos:
+  - initialize()
+  - loadClients()
+  - onLocationUpdate()
+  - startSession()
+  - stopSession()
+  - didBreakRouteOrder()
+  - isRouteCompleted()
+
+- lib/controllers/map_screen_controller.dart
+  Metodos:
+  - initLocation()
+  - handleStart()
+  - handleStop()
+  - resetDailyVisits()
+  - handleClientMarkerTap()
+
+- lib/services/follow_mode_service.dart
+  Metodo:
+  - processLocation()
+
+- lib/services/daily_tracking_service.dart
+  Metodos:
+  - markVisited()
+  - getVisitedToday()
+  - clearDailyTracking()
+
+- lib/dao/tracking_dao.dart
+  Metodos:
+  - markClientVisitedDaily()
+  - getVisitedClientsByDate()
+
+Dependencias:
+
+- Geolocator.getPositionStream()
+- SessionRepository
+- SessionDao
+- PointDao
+- tabla daily_route_tracking
+- tabla session_visits
+- tabla points
+
+Riesgos:
+
+- Si cambias onLocationUpdate(), puedes romper GPS, visitas automaticas y grabacion de puntos.
+- clearDailyTracking() borra todo daily_route_tracking, no solo el dia actual.
+- isRouteCompleted() depende de visitedToday.length.
+- FollowModeService.processLocation() es critico para evitar visitas falsas o duplicadas.
+
+Orden correcto:
+
+1. Cambiar primero reglas en FollowModeService.processLocation().
+2. Ajustar persistencia en DailyTrackingService / TrackingDao.
+3. Ajustar MapControllerLogic.onLocationUpdate().
+4. Ajustar botones/flujo en MapScreenController.
+5. Validar en MapScreen.
+
+============================================================
+3. MAPA
+============================================================
+
+Archivos principales:
+
+- lib/screens/map_screen.dart
+  Metodos:
+  - initState()
+  - _switchToFollowMode()
+  - _switchToEditMode()
+  - build()
+
+- lib/controllers/map_screen_controller.dart
+  Metodos:
+  - initialize()
+  - initLocation()
+  - handleMapTap()
+  - handleClientMarkerTap()
+  - handleDownloadMap()
+  - moveClient()
+
+- lib/controllers/map_controller.dart
+  Metodos:
+  - loadClients()
+  - setActiveRoute()
+  - loadGuideSessions()
+  - currentContext
+
+- lib/map/local_tile_provider.dart
+  Clases:
+  - LocalTileProvider
+  - _LocalOrNetworkImage
+
+- lib/services/offline_map_service.dart
+  Metodos:
+  - downloadRouteMap()
+  - downloadAllRoutesMaps()
+
+- lib/services/tile_download_service.dart
+  Metodos:
+  - downloadTile()
+  - getTilePath()
+  - tileExists()
+
+- lib/services/tile_math_service.dart
+  Metodos:
+  - calculo de tiles
+
+Widgets relacionados:
+
+- lib/widgets/client_marker_layer.dart
+- lib/widgets/client_info_panel.dart
+- lib/widgets/map_action_buttons.dart
+- lib/widgets/map_app_bar.dart
+- lib/widgets/map_route_selector.dart
+
+Dependencias:
+
+- flutter_map
+- latlong2
+- geolocator
+- OpenStreetMap tiles
+- tabla clients
+- tabla points
+- cache offline_tiles
+
+Riesgos:
+
+- Cambiar MapScreen.build() puede romper interaccion con marcadores, polylines o posicion actual.
+- Cambiar LocalTileProvider puede dejar mapa en blanco offline.
+- Cambiar ClientMarkerLayer afecta seleccion, visitados y colores por frecuencia.
+- MapScreenController es el punto mas delicado porque une UI, GPS, navegacion y datos.
+
+Orden correcto:
+
+1. Cambiar visual/UI en widgets.
+2. Cambiar comportamiento en MapScreenController.
+3. Cambiar datos/estado en MapControllerLogic.
+4. Cambiar tiles offline si aplica.
+5. Validar modo edicion y modo seguimiento por separado.
+
+============================================================
+4. RECOMENDACIONES
+============================================================
+
+Archivos principales:
+
+- lib/services/recommendation_service.dart
+  Metodos:
+  - getSuggestedOrder()
+  - _parseSaleDate()
+  - _average()
+  - _calculateConsistency()
+  - _sameWeekdayRatio()
+
+- lib/screens/recommendations_page.dart
+  Metodo:
+  - loadSuggestions()
+
+- lib/models/recommendation_item.dart
+
+- lib/services/commercial_rules_service.dart
+  Metodos:
+  - normalizeQuantity()
+  - minimumCommercialUnit()
+  - commercialFamily()
+  - opportunityGroup()
+
+- lib/services/nearby_customer_service.dart
+  Metodo:
+  - getNearbyCustomers()
+
+- lib/services/product_name_service.dart
+  Metodo:
+  - format()
+
+Dependencias:
+
+- tabla sales_history
+- tabla clients
+- clients.external_id
+- sales_history.customer_id
+- CommercialCart
+- OrderSummaryPage
+
+Riesgos:
+
+- RecommendationsPage pasa external_id a RecommendationService.
+- Si external_id no coincide con sales_history.customer_id, no hay recomendaciones.
+- getSuggestedOrder() hace muchas queries por producto.
+- Cambiar scoring puede alterar prioridades, cantidades y tipo: faltante, habitual, oportunidad.
+
+Orden correcto:
+
+1. Cambiar modelo RecommendationItem si necesitas nuevos campos.
+2. Cambiar queries/scoring en RecommendationService.getSuggestedOrder().
+3. Ajustar reglas de cantidad en CommercialRulesService.
+4. Ajustar UI en RecommendationsPage.
+5. Revisar impacto en OrderSummaryPage, porque usa suggestions y CommercialCart.
+
+============================================================
+5. IMPORTS ERP
+============================================================
+
+Archivos principales:
+
+- lib/import/erp_selector_screen.dart
+  Metodos:
+  - _scan()
+  - _import()
+  - _manualPick()
+  - openManageStoragePermission()
+
+- lib/import/erp_scanner.dart
+  Metodos:
+  - scan()
+  - _parseFileName()
+
+- lib/import/erp_zip_importer.dart
+  Metodos:
+  - importLatestZip()
+  - importZip()
+  - importDailySales()
+  - _processZip()
+  - _processDb()
+  - _processDailyZip()
+  - _processDailyDb()
+  - _extractDbFromZip()
+  - _normalizeSaleDate()
+  - _toDouble()
+
+- lib/import/import_helper.dart
+  Metodos:
+  - importERPAutomatic()
+  - importFromExcel()
+
+- lib/services/client_service.dart
+  Metodo:
+  - importClients()
+
+- lib/services/sales_import_service.dart
+  Metodo:
+  - importDailySales()
+
+Dependencias:
+
+- Android path /storage/emulated/0/froid/backup/
+- permisos storage
+- archive
+- sqflite
+- tablas ERP: SYS_PARAMETROS, CTE_CLIENTE, PED_CLIENTEENC, PED_CLIENTEDET
+- tabla local clients
+- tabla local daily_sales_cache
+
+Riesgos:
+
+- Si cambia estructura del DB ERP, se rompe _processDb() o _processDailyDb().
+- Si Android bloquea almacenamiento, no encuentra archivos.
+- ClientService.importClients() ignora clientes sin external_id, frecuencia valida o coordenadas.
+- Cambiar mapeo ERP afecta clientes, rutas, frecuencias y recomendaciones futuras.
+
+Orden correcto:
+
+1. Cambiar lectura/parsing en ErpZipImporter.
+2. Cambiar scanner/UI si cambia ubicacion o tipo de archivo.
+3. Cambiar mapeo hacia clients.
+4. Cambiar validaciones en ClientService.importClients().
+5. Cambiar importacion diaria en SalesImportService si afecta ventas/cache.
+6. Probar ZIP, DB manual y ruta automatica.
+
+============================================================
+ORDEN GLOBAL RECOMENDADO
+============================================================
+
+1. Imports ERP
+   Porque alimentan clients, rutas, frecuencias y ventas.
+
+2. SQLite / mapeo de datos si fuera necesario
+   Especialmente clients, sales_history, daily_sales_cache.
+
+3. Recomendaciones
+   Dependen de clientes y ventas ya bien importados.
+
+4. Promociones
+   Dependen del carrito generado por recomendaciones y del catalogo.
+
+5. Mapa / tracking
+   Al final, porque consume clientes, rutas, frecuencia y afecta operacion diaria.
+
+6. UI final
+   Ajustar pantallas cuando la logica ya este estable.
