@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../controllers/bitacora_controller.dart';
 import '../controllers/bitacora_coordinator.dart';
 import '../export/bitacora_exporter.dart';
+import '../services/operational_movement_service.dart';
 
 class BitacoraScreen extends StatefulWidget {
   const BitacoraScreen({super.key});
@@ -13,6 +14,8 @@ class BitacoraScreen extends StatefulWidget {
 class _BitacoraScreenState extends State<BitacoraScreen> {
   late final BitacoraController _controller;
   late final BitacoraCoordinator _coordinator;
+  final OperationalMovementService _movementService =
+      OperationalMovementService();
 
   @override
   void initState() {
@@ -20,6 +23,70 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
     _controller = BitacoraController();
     _coordinator = BitacoraCoordinator();
     _controller.loadChanges();
+  }
+
+  Future<void> _shareReport() async {
+    final format = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('TXT'),
+                onTap: () => Navigator.pop(context, 'txt'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.table_chart_outlined),
+                title: const Text('CSV'),
+                onTap: () => Navigator.pop(context, 'csv'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.grid_on_outlined),
+                title: const Text('XLSX'),
+                onTap: () => Navigator.pop(context, 'xlsx'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: const Text('PDF'),
+                onTap: () => Navigator.pop(context, 'pdf'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (format == null) return;
+
+    if (format == 'txt') {
+      final text = await _controller.buildShareText();
+      final file = await BitacoraExporter.saveTextReport(text);
+      await _coordinator.shareReport(file.path);
+      return;
+    }
+
+    if (format == 'pdf') {
+      final scope = _controller.selectedScope == BitacoraScope.weekly
+          ? OperationalMovementScope.weekly
+          : OperationalMovementScope.daily;
+      final report = await _movementService.buildReport(
+        scope: scope,
+        sent: null,
+      );
+      final file = await _movementService.exportPdf(report);
+      await _coordinator.shareReport(file.path);
+      return;
+    }
+
+    final rows = await _controller.buildExportRows();
+    final file = format == 'xlsx'
+        ? await BitacoraExporter.exportToExcel(rows)
+        : await BitacoraExporter.exportToCSV(rows);
+
+    await _coordinator.shareReport(file.path);
   }
 
   Widget _buildScopeSelector() {
@@ -106,13 +173,7 @@ class _BitacoraScreenState extends State<BitacoraScreen> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.share),
-                onPressed: () async {
-                  final text = await _controller.buildShareText();
-
-                  final file = await BitacoraExporter.saveTextReport(text);
-
-                  await _coordinator.shareReport(file.path);
-                },
+                onPressed: _shareReport,
               ),
             ],
           ),

@@ -18,7 +18,7 @@ class OperationalMovementService {
 
   Future<OperationalMovementReport> buildReport({
     required OperationalMovementScope scope,
-    required bool sent,
+    bool? sent,
   }) async {
     final rawRows = await _repository.getErpSyncChanges(sent: sent);
     final period = _periodForScope(scope);
@@ -108,7 +108,13 @@ class OperationalMovementService {
       final changeType = row['change_type']?.toString() ?? '';
       if (_ignoredChangeTypes.contains(changeType)) continue;
 
-      final rawExternalId = row['external_id']?.toString().trim() ?? '';
+      final joinedExternalId = row['external_id']?.toString().trim() ?? '';
+      final deletedExternalId = changeType == 'delete_client'
+          ? row['new_value']?.toString().trim() ?? ''
+          : '';
+      final rawExternalId = joinedExternalId.isNotEmpty
+          ? joinedExternalId
+          : deletedExternalId;
       final clientId = _asInt(row['client_id']);
       if (rawExternalId.isEmpty && clientId <= 0) continue;
 
@@ -122,7 +128,13 @@ class OperationalMovementService {
       final field = _fieldForChangeType(changeType);
       if (field == null) continue;
 
-      final businessName = row['business_name']?.toString().trim() ?? '';
+      final joinedBusinessName = row['business_name']?.toString().trim() ?? '';
+      final deletedBusinessName = changeType == 'delete_client'
+          ? row['old_value']?.toString().trim() ?? ''
+          : '';
+      final businessName = joinedBusinessName.isNotEmpty
+          ? joinedBusinessName
+          : deletedBusinessName;
       final entry = grouped.putIfAbsent(
         groupKey,
         () => _ClientAccumulator(
@@ -220,7 +232,7 @@ class OperationalMovementService {
 
 class OperationalMovementReport {
   final OperationalMovementScope scope;
-  final bool sent;
+  final bool? sent;
   final DateTime periodStart;
   final DateTime periodEnd;
   final DateTime generatedAt;

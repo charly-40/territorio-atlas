@@ -18,7 +18,7 @@ class BitacoraController extends ChangeNotifier {
   };
 
   BitacoraController({ChangeLogRepository? repository})
-      : _repo = repository ?? ChangeLogRepository();
+    : _repo = repository ?? ChangeLogRepository();
 
   Future<void> loadChanges([BitacoraScope scope = BitacoraScope.daily]) async {
     selectedScope = scope;
@@ -36,10 +36,7 @@ class BitacoraController extends ChangeNotifier {
     } else {
       final weekRange = await _repo.getWeekRange();
       clientes = await _repo.getWeeklyLogs();
-      stats = await _repo.getWeekStats(
-        weekRange['start']!,
-        weekRange['end']!,
-      );
+      stats = await _repo.getWeekStats(weekRange['start']!, weekRange['end']!);
       periodLabel = '${weekRange['start']} - ${weekRange['end']}';
     }
 
@@ -63,6 +60,18 @@ class BitacoraController extends ChangeNotifier {
       start: start,
       end: end,
     );
+  }
+
+  Future<List<Map<String, dynamic>>> buildExportRows() async {
+    if (selectedScope == BitacoraScope.weekly) {
+      final range = await _repo.getWeekRange();
+      return await _repo.getWeekChanges(range['start']!, range['end']!);
+    }
+
+    final date = periodLabel.isNotEmpty
+        ? periodLabel
+        : _formatDate(DateTime.now());
+    return await _repo.getTodayChanges(date);
   }
 
   String _formatDate(DateTime date) {

@@ -4,6 +4,7 @@ import '../dao/client_dao.dart';
 import '../services/client_service.dart';
 import '../services/erp_order_instruction_export_service.dart';
 import '../services/operation_context_service.dart';
+import 'edit_client_screen.dart';
 
 class TerritorialOrganizationScreen extends StatefulWidget {
   const TerritorialOrganizationScreen({super.key});
@@ -190,6 +191,61 @@ class _TerritorialOrganizationScreenState
     return client['id']?.toString() ?? '-';
   }
 
+  int? _asInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  Future<void> openClientEditor(Map<String, dynamic> client) async {
+    final clientId = _asInt(client['id']);
+    if (clientId == null) return;
+
+    final oldRoute = _asInt(client['route']);
+    final oldFrequency = _asInt(client['frequency']);
+    final oldOrder = _asInt(client['route_order']);
+
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => EditClientScreen(clientId: clientId)),
+    );
+
+    if (!mounted || updated != true) return;
+
+    final updatedClient = await ClientDao().getClientById(clientId);
+    if (!mounted) return;
+
+    if (updatedClient == null) {
+      setState(() {
+        clients.removeWhere((item) => _asInt(item['id']) == clientId);
+      });
+      return;
+    }
+
+    final activeRoute = route;
+    final activeFrequency = frequency;
+    final newRoute = _asInt(updatedClient['route']);
+    final newFrequency = _asInt(updatedClient['frequency']);
+    final newOrder = _asInt(updatedClient['route_order']);
+
+    if (newRoute != activeRoute ||
+        newFrequency != activeFrequency ||
+        newOrder != oldOrder ||
+        oldRoute != newRoute ||
+        oldFrequency != newFrequency) {
+      await loadClients();
+      return;
+    }
+
+    setState(() {
+      final index = clients.indexWhere(
+        (item) => _asInt(item['id']) == clientId,
+      );
+      if (index >= 0) {
+        clients[index] = Map<String, dynamic>.from(updatedClient);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeRoute = route;
@@ -272,12 +328,16 @@ class _TerritorialOrganizationScreenState
                     client['business_name']?.toString() ?? 'Sin nombre';
                 final id = clientIdentifier(client);
 
-                return ListTile(
+                return GestureDetector(
                   key: ValueKey(client['id']),
-                  leading: CircleAvatar(child: Text(currentOrder.toString())),
-                  title: Text(id.toString()),
-                  subtitle: Text(businessName),
-                  trailing: const Icon(Icons.drag_handle),
+                  behavior: HitTestBehavior.opaque,
+                  onDoubleTap: () => openClientEditor(client),
+                  child: ListTile(
+                    leading: CircleAvatar(child: Text(currentOrder.toString())),
+                    title: Text(id.toString()),
+                    subtitle: Text(businessName),
+                    trailing: const Icon(Icons.drag_handle),
+                  ),
                 );
               },
             ),

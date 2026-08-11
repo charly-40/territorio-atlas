@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:share_plus/share_plus.dart';
 import '../controllers/add_client_controller.dart';
 import '../controllers/add_client_coordinator.dart';
+import '../services/client_share_service.dart';
 
 class AddClientScreen extends StatefulWidget {
   final LatLng position;
@@ -102,53 +102,27 @@ class _AddClientScreenState extends State<AddClientScreen> {
   }
 
   Future<void> _shareClient() async {
-    final message =
-        '''
-NUEVO CLIENTE - TERRITORIO ATLAS
-
-NEGOCIO:
-${_businessController.text}
-
-CLIENTE:
-${_clientController.text} ${_lastNamePController.text} ${_lastNameMController.text}
-
-DIRECCIÓN
-Calle: ${_streetController.text}
-Número: ${_numberController.text}
-
-Entre calles:
-${_street1Controller.text}
-${_street2Controller.text}
-
-Colonia: ${_colonyController.text}
-Código Postal: ${_postalController.text}
-
-FRECUENCIA:
-${_controller.frequency}
-
-EQUIPAMIENTO
-Enfriador: ${_controller.fridge ? 'SI' : 'NO'}
-Exhibidor: ${_controller.display ? 'SI' : 'NO'}
-Hielera: ${_controller.cooler ? 'SI' : 'NO'}
-Mesas: ${_controller.tables ? 'SI' : 'NO'}
-
-ID OFICIAL:
-${_externalIdController.text}
-
-OBSERVACIONES:
-${_obsController.text}
-
-COORDENADAS
-Lat: ${widget.position.latitude}
-Lng: ${widget.position.longitude}
-
-MAPA
-https://maps.google.com/?q=${widget.position.latitude},${widget.position.longitude}
-
-Enviado desde Territorio Atlas
-''';
-
-    await Share.share(message);
+    await ClientShareService().shareClient(
+      businessName: _businessController.text,
+      clientName: _clientController.text,
+      lastNameP: _lastNamePController.text,
+      lastNameM: _lastNameMController.text,
+      street: _streetController.text,
+      street1: _street1Controller.text,
+      street2: _street2Controller.text,
+      colony: _colonyController.text,
+      postalCode: _postalController.text,
+      number: _numberController.text,
+      frequency: _controller.frequency,
+      fridge: _controller.fridge,
+      display: _controller.display,
+      cooler: _controller.cooler,
+      tables: _controller.tables,
+      externalId: _externalIdController.text,
+      observations: _obsController.text,
+      latitude: widget.position.latitude,
+      longitude: widget.position.longitude,
+    );
   }
 
   String? _required(String? value) {
@@ -225,7 +199,7 @@ Enviado desde Territorio Atlas
               ),
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(labelText: 'TelÃ©fono'),
+                decoration: const InputDecoration(labelText: 'Teléfono'),
                 keyboardType: TextInputType.phone,
               ),
               TextFormField(

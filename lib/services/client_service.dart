@@ -96,6 +96,7 @@ class ClientService {
     final oldRoute = _asInt(client['route']);
     final oldFreq = _asInt(client['frequency']);
     final businessName = client['business_name']?.toString() ?? "";
+    final externalId = client['external_id']?.toString().trim() ?? "";
 
     final frecuencia = _asInt(client['frequency']);
     final route = _asInt(client['route']);
@@ -108,7 +109,7 @@ class ClientService {
       frequency: oldFreq,
       changeType: "delete_client",
       oldValue: businessName,
-      newValue: "",
+      newValue: externalId,
       createdAt: DateTime.now().toIso8601String(),
     );
 

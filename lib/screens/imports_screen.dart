@@ -98,7 +98,7 @@ class ImportsScreen extends StatelessWidget {
             _buildImportCard(
               icon: Icons.upload_file_outlined,
 
-              title: 'Importar ERP',
+              title: 'Importar datos de FROG',
 
               subtitle: 'Clientes, rutas y datos operacionales.',
 
@@ -135,7 +135,7 @@ class ImportsScreen extends StatelessWidget {
 
               title: 'Importación diaria',
 
-              subtitle: 'Importa intentos de compra operativos del ERP.',
+              subtitle: 'Importa preventa operativa del FROG.',
 
               onTap: () => controller.importDailySales(context),
             ),
@@ -146,7 +146,7 @@ class ImportsScreen extends StatelessWidget {
 
               title: 'Importar recorridos',
 
-              subtitle: 'Importa recorridos territoriales desde Google Earth.',
+              subtitle: 'Importa recorridos territoriales.',
 
               onTap: () => controller.importRoutes(context),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../controllers/edit_client_controller.dart';
 import '../controllers/edit_client_coordinator.dart';
+import '../services/client_share_service.dart';
 
 class EditClientScreen extends StatefulWidget {
   final int clientId;
@@ -29,6 +30,8 @@ class _EditClientScreenState extends State<EditClientScreen> {
   final _colonyController = TextEditingController();
   final _externalIdController = TextEditingController();
   final _obsController = TextEditingController();
+  double? _latitude;
+  double? _longitude;
 
   @override
   void initState() {
@@ -88,8 +91,15 @@ class _EditClientScreenState extends State<EditClientScreen> {
     _colonyController.text = data['colonia'] ?? '';
     _externalIdController.text = data['external_id'] ?? '';
     _obsController.text = data['observations'] ?? '';
+    _latitude = _asDouble(data['lat']);
+    _longitude = _asDouble(data['lng']);
 
     setState(() {});
+  }
+
+  double? _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '');
   }
 
   Future<void> _save() async {
@@ -140,6 +150,40 @@ class _EditClientScreenState extends State<EditClientScreen> {
     Navigator.pop(context, true);
   }
 
+  Future<void> _shareClient() async {
+    final latitude = _latitude;
+    final longitude = _longitude;
+
+    if (latitude == null || longitude == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No hay coordenadas para compartir')),
+      );
+      return;
+    }
+
+    await ClientShareService().shareClient(
+      businessName: _businessController.text,
+      clientName: _clientController.text,
+      lastNameP: _lastNamePController.text,
+      lastNameM: _lastNameMController.text,
+      street: _streetController.text,
+      street1: _street1Controller.text,
+      street2: _street2Controller.text,
+      colony: _colonyController.text,
+      postalCode: _postalController.text,
+      number: _numberController.text,
+      frequency: _controller.frequency,
+      fridge: _controller.fridge,
+      display: _controller.display,
+      cooler: _controller.cooler,
+      tables: _controller.tables,
+      externalId: _externalIdController.text,
+      observations: _obsController.text,
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
   String? _required(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Campo obligatorio';
@@ -157,6 +201,11 @@ class _EditClientScreenState extends State<EditClientScreen> {
       appBar: AppBar(
         title: const Text('Editar Cliente'),
         actions: [
+          IconButton(
+            tooltip: 'Compartir cliente',
+            icon: const Icon(Icons.share),
+            onPressed: _shareClient,
+          ),
           IconButton(
             icon: const Icon(Icons.delete, color: Colors.red),
             onPressed: _deleteClient,
@@ -222,7 +271,7 @@ class _EditClientScreenState extends State<EditClientScreen> {
               ),
               TextFormField(
                 controller: _phoneController,
-                decoration: const InputDecoration(labelText: 'TelÃ©fono'),
+                decoration: const InputDecoration(labelText: 'Teléfono'),
                 keyboardType: TextInputType.phone,
               ),
               TextFormField(

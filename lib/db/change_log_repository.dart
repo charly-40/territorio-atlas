@@ -75,12 +75,12 @@ ORDER BY change_log.created_at DESC
     );
   }
 
-  Future<List<Map<String, dynamic>>> getErpSyncChanges({
-    required bool sent,
-  }) async {
+  Future<List<Map<String, dynamic>>> getErpSyncChanges({bool? sent}) async {
     final db = await _dbHelper.database;
     final context = _erpSyncContextSql();
-    final sentWhere = sent
+    final sentWhere = sent == null
+        ? '1 = 1'
+        : sent
         ? 'change_log.sent_at IS NOT NULL'
         : 'change_log.sent_at IS NULL';
 
@@ -202,16 +202,34 @@ ORDER BY change_log.created_at DESC
           .map((change) => (change['before'] ?? '').toString().trim())
           .firstWhere((value) => value.isNotEmpty, orElse: () => '');
 
+      final hasDelete = rawChanges.any(
+        (change) => change['change_type'] == 'delete_client',
+      );
+
+      final deletedExternalId = rawChanges
+          .where((change) => change['change_type'] == 'delete_client')
+          .map((change) => (change['after'] ?? '').toString().trim())
+          .firstWhere((value) => value.isNotEmpty, orElse: () => '');
+
+      final reportExternalId = externalId.isNotEmpty
+          ? externalId
+          : hasDelete
+          ? deletedExternalId
+          : '';
+
       final clientLabel = businessName.isNotEmpty
           ? businessName
           : deletedName.isNotEmpty
           ? deletedName
-          : 'CLIENTE: ';buffer.writeln(' $clientLabel');
+          : 'CLIENTE: ';
+      buffer.writeln(' $clientLabel');
 
       buffer.writeln('CLIENTE: $clientLabel');
 
-      if (externalId.isNotEmpty) {
-        buffer.writeln('ID ERP: $externalId');
+      if (reportExternalId.isNotEmpty) {
+        buffer.writeln('ID ERP: $reportExternalId');
+      } else if (hasDelete) {
+        buffer.writeln('ID ERP: NO DISPONIBLE');
       } else {
         buffer.writeln('ID INTERNO: $clientId');
       }
