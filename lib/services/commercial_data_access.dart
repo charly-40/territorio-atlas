@@ -131,7 +131,41 @@ class CommercialPriceRecord {
   Object? get aiDiListFlag => fields['VTAPRL_LISTAAIODI'];
 }
 
-class CommercialDataAccess {
+abstract class CommercialDataReader {
+  Future<CommercialClientAddress?> getClientAddress({
+    required String clientCode,
+    required String addressCode,
+  });
+
+  Future<List<CommercialTaxRecord>> getClientTaxes({
+    required String clientCode,
+  });
+
+  Future<CommercialProductRecord?> getProduct({required String productCode});
+
+  Future<List<CommercialMultipleRecord>> getProductMultiples({
+    required String productCode,
+  });
+
+  Future<CommercialPortfolioRecord?> getPortfolioProduct({
+    required String portfolioCode,
+    required String productCode,
+  });
+
+  Future<bool> isProductInPortfolio({
+    required String portfolioCode,
+    required String productCode,
+  });
+
+  Future<CommercialPriceRecord?> getPrice({
+    required String priceListCode,
+    required String productCode,
+    required String unitCode,
+    required String deliveryDate,
+  });
+}
+
+class CommercialDataAccess implements CommercialDataReader {
   final CommercialReadOnlyConnection _connection;
 
   const CommercialDataAccess(this._connection);
