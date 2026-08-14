@@ -3,6 +3,7 @@ import '../screens/map_screen.dart';
 import '../screens/clients_ordered_screen.dart';
 import '../screens/audit_screen.dart';
 import '../screens/history_screen.dart';
+import '../screens/phone_directory_screen.dart';
 import '../screens/backup_recovery_screen.dart';
 import '../screens/bitacora_screen.dart';
 import '../screens/erp_sync_screen.dart';
@@ -83,6 +84,13 @@ class DashboardCoordinator {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const BackupRecoveryScreen()),
+    );
+  }
+
+  Future<void> openPhoneDirectory(BuildContext context) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PhoneDirectoryScreen()),
     );
   }
 
@@ -182,7 +190,7 @@ class DashboardCoordinator {
     int route,
     int frequency,
   ) async {
-    final sessions = await SessionDao().getSessions(
+    final sessions = await SessionDao().getGuideSessions(
       route: route,
       frequency: frequency,
     );

@@ -20,6 +20,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   late final DashboardController _controller;
+  LicenseSnapshot? _licenseSnapshot;
 
   static const String _atlasVersion = 'v1.0.0+1';
   static const Color _background = Color(0xFFF8FBFF);
@@ -47,6 +48,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _controller = DashboardController(licenseService: widget.licenseService);
     _controller.loadStats();
+    _loadLicenseSnapshot();
+  }
+
+  Future<void> _loadLicenseSnapshot() async {
+    final token = await widget.licenseService.getToken();
+    final status = await widget.licenseService.getStatus();
+    final expiration = await widget.licenseService.getExpirationDate();
+    final serverDeviceId = await widget.licenseService.getServerDeviceId();
+    final trialSessions = await widget.licenseService.getTrialCount();
+
+    if (!mounted) return;
+
+    setState(() {
+      _licenseSnapshot = LicenseSnapshot(
+        status: status,
+        expiration: expiration,
+        token: token,
+        hasToken: token != null && token.isNotEmpty,
+        hasServerDeviceId: serverDeviceId != null && serverDeviceId.isNotEmpty,
+        trialSessions: trialSessions,
+      );
+    });
   }
 
   String _currentDateLabel() {
@@ -62,6 +85,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String get _frequencyLabel {
     final frequency = OperationContextService.activeFrequency;
     return frequency == null ? 'Sin frecuencia' : 'Frecuencia $frequency';
+  }
+
+  String _formatLicenseLabel() {
+    final snapshot = _licenseSnapshot;
+    if (snapshot == null) return 'Verificando';
+    if (snapshot.isTrial) {
+      return 'Prueba (${snapshot.remainingTrialSessions} restantes)';
+    }
+
+    switch (snapshot.status) {
+      case LicenseStatus.valid:
+        return 'Activa';
+      case LicenseStatus.expired:
+        return 'Vencida';
+      case LicenseStatus.notActivated:
+        return 'No activada';
+    }
   }
 
   Future<void> _openImports() async {
@@ -409,6 +449,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 18),
         _ToolWideCard(
           number: 3,
+          color: _blue,
+          tint: _blueSoft,
+          title: 'Directorio telefónico',
+          description:
+              'Conserva y restaura teléfonos por identidad FROG del cliente.',
+          onTap: () => _controller.openPhoneDirectory(context),
+        ),
+        const SizedBox(height: 18),
+        _ToolWideCard(
+          number: 4,
           color: _green,
           tint: _greenSoft,
           title: 'Respaldos y recuperaci\u00f3n',
@@ -516,7 +566,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? 'Listo'
             : 'Pendiente';
         final syncLabel = 'Lista';
-        final licenseLabel = 'Activa';
+        final licenseLabel = _formatLicenseLabel();
 
         return Scaffold(
           backgroundColor: _background,

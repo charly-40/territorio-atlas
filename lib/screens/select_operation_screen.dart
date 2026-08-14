@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../controllers/dashboard_controller.dart';
 import '../db/database_helper.dart';
@@ -23,13 +24,37 @@ class OperationSummary {
 class LicenseSnapshot {
   final LicenseStatus status;
   final DateTime? expiration;
+  final String? token;
   final bool hasToken;
+  final bool hasServerDeviceId;
+  final int trialSessions;
 
   const LicenseSnapshot({
     required this.status,
     required this.expiration,
+    required this.token,
     required this.hasToken,
+    required this.hasServerDeviceId,
+    required this.trialSessions,
   });
+
+  bool get hasValidExpiration {
+    if (expiration == null) return true;
+    return !expiration!.isBefore(DateTime.now());
+  }
+
+  bool get isTrial => hasToken && !hasServerDeviceId && hasValidExpiration;
+
+  int get remainingTrialSessions {
+    final remaining = LicenseService.maxTrialSessions - trialSessions;
+    return remaining < 0 ? 0 : remaining;
+  }
+
+  String get displayToken {
+    final value = token?.trim() ?? '';
+    if (value.isEmpty) return 'Sin token';
+    return value;
+  }
 }
 
 List<int> extractDistinctRoutes(List<Map<String, dynamic>> rows) {
@@ -121,6 +146,8 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
     final token = await widget.licenseService.getToken();
     final licenseStatus = await widget.licenseService.getStatus();
     final expiration = await widget.licenseService.getExpirationDate();
+    final serverDeviceId = await widget.licenseService.getServerDeviceId();
+    final trialSessions = await widget.licenseService.getTrialCount();
 
     if (!mounted) return;
 
@@ -137,7 +164,10 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
       licenseSnapshot = LicenseSnapshot(
         status: licenseStatus,
         expiration: expiration,
+        token: token,
         hasToken: token != null && token.isNotEmpty,
+        hasServerDeviceId: serverDeviceId != null && serverDeviceId.isNotEmpty,
+        trialSessions: trialSessions,
       );
       loading = false;
     });
@@ -226,9 +256,10 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
 
   String _formatLicenseStatus(LicenseSnapshot? snapshot) {
     if (snapshot == null) return 'Verificando';
+    if (snapshot.isTrial) return 'Prueba';
     switch (snapshot.status) {
       case LicenseStatus.valid:
-        return snapshot.hasToken ? 'Activa' : 'Trial activo';
+        return 'Activa';
       case LicenseStatus.expired:
         return 'Vencida';
       case LicenseStatus.notActivated:
@@ -236,8 +267,16 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
     }
   }
 
+  String _formatTrialSessions(LicenseSnapshot? snapshot) {
+    if (snapshot == null) return 'Verificando';
+    if (snapshot.isTrial) return snapshot.remainingTrialSessions.toString();
+    if (snapshot.status == LicenseStatus.valid) return 'No aplica';
+    return 'No disponible';
+  }
+
   Color _licenseColor(LicenseSnapshot? snapshot) {
     if (snapshot == null) return _muted;
+    if (snapshot.isTrial) return _accentGreen;
     switch (snapshot.status) {
       case LicenseStatus.valid:
         return _accentGreen;
@@ -253,6 +292,19 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
     final day = value.day.toString().padLeft(2, '0');
     final month = value.month.toString().padLeft(2, '0');
     return '$day/$month/${value.year}';
+  }
+
+  Future<void> _copyToken() async {
+    final token = licenseSnapshot?.token?.trim();
+    if (token == null || token.isEmpty) return;
+
+    await Clipboard.setData(ClipboardData(text: token));
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Token copiado')));
   }
 
   Widget _buildHeader() {
@@ -463,9 +515,19 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
                 value: _formatLicenseStatus(licenseSnapshot),
                 color: _licenseColor(licenseSnapshot),
               ),
+              _FooterTokenItem(
+                value: licenseSnapshot?.displayToken ?? 'Verificando',
+                onCopy: licenseSnapshot?.hasToken == true ? _copyToken : null,
+              ),
               _FooterItem(
                 label: 'Vigencia',
                 value: _formatExpiration(licenseSnapshot?.expiration),
+              ),
+              _FooterItem(
+                label: licenseSnapshot?.isTrial == true
+                    ? 'Sesiones restantes'
+                    : 'Sesiones de prueba',
+                value: _formatTrialSessions(licenseSnapshot),
               ),
               const _FooterItem(label: 'Versi\u00f3n', value: _atlasVersion),
             ],
@@ -848,6 +910,66 @@ class _FooterItem extends StatelessWidget {
               fontSize: 13,
               fontWeight: FontWeight.w900,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FooterTokenItem extends StatelessWidget {
+  final String value;
+  final VoidCallback? onCopy;
+
+  const _FooterTokenItem({required this.value, required this.onCopy});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 160,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Token',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _SelectOperationScreenState._muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  value,
+                  softWrap: true,
+                  style: const TextStyle(
+                    color: _SelectOperationScreenState._ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: 'Copiar token',
+                child: IconButton(
+                  onPressed: onCopy,
+                  icon: const Icon(Icons.copy, size: 16),
+                  color: _SelectOperationScreenState._accentBlue,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ],
           ),
         ],
       ),

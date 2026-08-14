@@ -116,7 +116,11 @@ class ClientService {
     await normalizeRouteOrder(route, frecuencia);
   }
 
-  Future<void> updateClient(int id, Map<String, dynamic> row) async {
+  Future<void> updateClient(
+    int id,
+    Map<String, dynamic> row, {
+    bool normalizeOrder = true,
+  }) async {
     final db = await dbHelper.database;
 
     // Obtener cliente actual
@@ -502,18 +506,20 @@ class ClientService {
       );
     }
 
-    final grupoRoute = (newFreq != oldFreq || newRoute != oldRoute)
-        ? newRoute
-        : oldRoute;
+    if (normalizeOrder) {
+      final grupoRoute = (newFreq != oldFreq || newRoute != oldRoute)
+          ? newRoute
+          : oldRoute;
 
-    final grupoFreq = (newFreq != oldFreq || newRoute != oldRoute)
-        ? newFreq
-        : oldFreq;
+      final grupoFreq = (newFreq != oldFreq || newRoute != oldRoute)
+          ? newFreq
+          : oldFreq;
 
-    await normalizeRouteOrder(grupoRoute, grupoFreq);
+      await normalizeRouteOrder(grupoRoute, grupoFreq);
 
-    if (newRoute != oldRoute || newFreq != oldFreq) {
-      await normalizeRouteOrder(oldRoute, oldFreq);
+      if (newRoute != oldRoute || newFreq != oldFreq) {
+        await normalizeRouteOrder(oldRoute, oldFreq);
+      }
     }
   }
 
@@ -696,6 +702,10 @@ class ClientService {
         final existingClientId = existingClientIdsByErpIdentity[identityKey];
 
         if (existingClientId != null) {
+          if (_normalizePhone(importRow['phone']).isEmpty) {
+            importRow.remove('phone');
+          }
+
           await txn.update(
             'clients',
             importRow,
@@ -864,6 +874,10 @@ class ClientService {
 
   String _erpIdentityKey(String externalId, String externalBranchId) {
     return '$externalId::$externalBranchId';
+  }
+
+  String _normalizePhone(Object? value) {
+    return value?.toString().trim() ?? '';
   }
 
   int? _asNullableInt(Object? value) {

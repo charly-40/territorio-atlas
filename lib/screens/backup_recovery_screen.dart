@@ -31,7 +31,7 @@ class _BackupRecoveryScreenState extends State<BackupRecoveryScreen> {
   }
 
   Future<void> _restoreBackup() async {
-    final restored = await _controller.handleRestoreBackup(context);
+    final restored = await _controller.handleRestoreFromFile(context);
     if (!mounted || !restored) return;
 
     await Future.delayed(const Duration(milliseconds: 800));
@@ -128,16 +128,18 @@ class _BackupRecoveryScreenState extends State<BackupRecoveryScreen> {
           const SizedBox(height: 18),
           _buildActionCard(
             icon: Icons.backup_outlined,
-            title: 'Crear respaldo completo',
-            subtitle: 'Guarda una copia SQLite completa de la base actual.',
-            onTap: _controller.handleBackupDatabase,
+            title: 'Crear respaldo',
+            subtitle:
+                'Genera y valida una copia SQLite completa para guardar o compartir.',
+            onTap: () => _controller.handleCreatePortableBackup(context),
             color: const Color(0xFF2D6A4F),
           ),
           const SizedBox(height: 12),
           _buildActionCard(
             icon: Icons.restore_outlined,
-            title: 'Restaurar respaldo',
-            subtitle: 'Lista respaldos disponibles y recupera la base elegida.',
+            title: 'Restaurar desde archivo',
+            subtitle:
+                'Selecciona un archivo .db, valida su integridad y recupera TA.',
             onTap: _restoreBackup,
             color: const Color(0xFFCA7A2A),
           ),

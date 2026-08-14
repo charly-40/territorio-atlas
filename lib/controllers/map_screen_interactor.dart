@@ -96,7 +96,7 @@ class MapScreenInteractor {
   }
 
   Future<List<Map<String, dynamic>>> getSessions() async {
-    return await _sessionRepository.getSessions(
+    return await _sessionRepository.getGuideSessions(
       route: logic.activeRoute,
       frequency: logic.activeFrequency,
     );

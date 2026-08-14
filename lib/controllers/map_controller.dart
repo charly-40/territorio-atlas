@@ -75,10 +75,15 @@ class MapControllerLogic extends ChangeNotifier {
       await _checkActiveSession();
     }
     if (followMode) {
-      final existing = await _sessionRepository.getActiveSession(
+      var existing = await _sessionRepository.getActiveTrackingSession(
         route: activeRoute,
         frequency: activeFrequency,
       );
+
+      if (existing != null && !_isSessionFromToday(existing)) {
+        await _sessionRepository.closeSession(existing['id'] as int);
+        existing = null;
+      }
 
       if (existing != null) {
         currentSessionId = existing['id'];
@@ -87,7 +92,7 @@ class MapControllerLogic extends ChangeNotifier {
         );
         isTracking = true;
       } else {
-        final id = await _sessionRepository.insertSession(
+        final id = await _sessionRepository.insertTrackingSession(
           "Ruta automática",
           route: activeRoute,
           frequency: activeFrequency,
@@ -98,6 +103,18 @@ class MapControllerLogic extends ChangeNotifier {
         isTracking = true;
       }
     }
+  }
+
+  bool _isSessionFromToday(Map<String, dynamic> session) {
+    final startTime = DateTime.tryParse(
+      session['start_time']?.toString() ?? '',
+    );
+    if (startTime == null) return false;
+
+    final now = DateTime.now();
+    return startTime.year == now.year &&
+        startTime.month == now.month &&
+        startTime.day == now.day;
   }
 
   // ================= CLIENTES =================
@@ -126,7 +143,9 @@ class MapControllerLogic extends ChangeNotifier {
     // 2. Si es modo seguimiento y hay frecuencia activa, filtrar por frecuencia
     if (activeFrequency != null) {
       data = data.where((c) => c['frequency'] == activeFrequency).toList();
-      debugPrint('loadClients: después de filtro por frecuencia = ${data.length}');
+      debugPrint(
+        'loadClients: después de filtro por frecuencia = ${data.length}',
+      );
 
       // Actualizar visitados de hoy para esta frecuencia
       final visitedForFrequency = await DailyTrackingService.getVisitedToday(
@@ -181,7 +200,7 @@ class MapControllerLogic extends ChangeNotifier {
   // ================= SESIONES =================
 
   Future<void> _checkActiveSession() async {
-    final session = await _sessionRepository.getActiveSession(
+    final session = await _sessionRepository.getActiveTrackingSession(
       route: activeRoute,
       frequency: activeFrequency,
     );
@@ -198,7 +217,7 @@ class MapControllerLogic extends ChangeNotifier {
   }
 
   Future<void> startSession(String name) async {
-    final id = await _sessionRepository.insertSession(
+    final id = await _sessionRepository.insertTrackingSession(
       name,
       route: activeRoute,
       frequency: activeFrequency,

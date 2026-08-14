@@ -5,6 +5,18 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
+  static const int currentSchemaVersion = 19;
+  static const List<String> currentCriticalTables = [
+    'clients',
+    'sessions',
+    'points',
+    'session_visits',
+    'daily_route_tracking',
+    'change_log',
+    'sales_history',
+    'daily_sales_cache',
+    'phone_directory',
+  ];
   static Database? _database;
 
   DatabaseHelper._init();
@@ -22,7 +34,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 17,
+      version: currentSchemaVersion,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
       onOpen: _onOpen,
@@ -82,7 +94,8 @@ class DatabaseHelper {
         start_time TEXT,
         end_time TEXT,
         route INTEGER,
-        frequency INTEGER
+        frequency INTEGER,
+        kind TEXT NOT NULL DEFAULT 'tracking'
       )
     ''');
 
@@ -118,6 +131,8 @@ class DatabaseHelper {
       CREATE UNIQUE INDEX idx_daily_tracking
       ON daily_route_tracking(date, frequency, client_id)
     ''');
+
+    await _createPhoneDirectoryTable(db);
 
     await db.execute('''
       CREATE TABLE change_log (
@@ -480,16 +495,26 @@ class DatabaseHelper {
       await _ensureClientPhoneSchema(db);
     }
 
+    if (oldVersion < 18) {
+      await _ensureSessionsKindSchema(db);
+    }
+
+    if (oldVersion < 19) {
+      await _ensurePhoneDirectorySchema(db);
+    }
+
     await _ensureCriticalSchema(db);
   }
 
   Future<void> _ensureCriticalSchema(Database db) async {
     try {
       await _ensureSessionsContextSchema(db);
+      await _ensureSessionsKindSchema(db);
       await _ensureClientPhoneSchema(db);
       await _ensureClientErpIdentitySchema(db);
       await _ensureSalesHistorySchema(db);
       await _ensureDailySalesCacheSchema(db);
+      await _ensurePhoneDirectorySchema(db);
     } catch (e, stack) {
       debugPrint('Database schema repair failed: $e');
       debugPrintStack(stackTrace: stack);
@@ -509,6 +534,46 @@ class DatabaseHelper {
     final hasRoute = await _columnExists(db, 'sessions', 'route');
     if (!hasRoute) {
       await db.execute('ALTER TABLE sessions ADD COLUMN route INTEGER');
+    }
+  }
+
+  Future<void> _ensureSessionsKindSchema(DatabaseExecutor db) async {
+    final sessionsExists = await _tableExists(db, 'sessions');
+    if (!sessionsExists) return;
+
+    final hasKind = await _columnExists(db, 'sessions', 'kind');
+    if (!hasKind) {
+      await db.execute(
+        "ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'tracking'",
+      );
+    }
+
+    await db.execute('''
+      UPDATE sessions
+      SET kind = 'tracking'
+      WHERE kind IS NULL OR TRIM(kind) = ''
+    ''');
+
+    final sessionVisitsExists = await _tableExists(db, 'session_visits');
+    if (sessionVisitsExists) {
+      await db.execute('''
+        UPDATE sessions
+        SET kind = 'guide'
+        WHERE kind = 'tracking'
+          AND name LIKE 'Importado %'
+          AND NOT EXISTS (
+            SELECT 1
+            FROM session_visits
+            WHERE session_visits.session_id = sessions.id
+          )
+      ''');
+    } else {
+      await db.execute('''
+        UPDATE sessions
+        SET kind = 'guide'
+        WHERE kind = 'tracking'
+          AND name LIKE 'Importado %'
+      ''');
     }
   }
 
@@ -545,6 +610,35 @@ class DatabaseHelper {
     if (!hasPhone) {
       await db.execute('ALTER TABLE clients ADD COLUMN phone TEXT');
     }
+  }
+
+  Future<void> _ensurePhoneDirectorySchema(DatabaseExecutor db) async {
+    final exists = await _tableExists(db, 'phone_directory');
+    if (!exists) {
+      await _createPhoneDirectoryTable(db);
+      return;
+    }
+
+    final requiredColumns = <String, String>{
+      'external_id': 'TEXT',
+      'external_branch_id': 'TEXT',
+      'business_name': 'TEXT',
+      'client_name': 'TEXT',
+      'phone': 'TEXT',
+      'created_at': 'TEXT',
+      'updated_at': 'TEXT',
+    };
+
+    for (final entry in requiredColumns.entries) {
+      final hasColumn = await _columnExists(db, 'phone_directory', entry.key);
+      if (!hasColumn) {
+        await db.execute(
+          'ALTER TABLE phone_directory ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
+    }
+
+    await _createPhoneDirectoryIndexes(db);
   }
 
   Future<void> _ensureSalesHistorySchema(DatabaseExecutor db) async {
@@ -699,6 +793,31 @@ class DatabaseHelper {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_daily_sales_product
       ON daily_sales_cache(commercial_product_key)
+    ''');
+  }
+
+  Future<void> _createPhoneDirectoryTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS phone_directory (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        external_id TEXT NOT NULL,
+        external_branch_id TEXT NOT NULL,
+        business_name TEXT,
+        client_name TEXT,
+        phone TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(external_id, external_branch_id)
+      )
+    ''');
+
+    await _createPhoneDirectoryIndexes(db);
+  }
+
+  Future<void> _createPhoneDirectoryIndexes(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_phone_directory_erp_identity
+      ON phone_directory(external_id, external_branch_id)
     ''');
   }
 

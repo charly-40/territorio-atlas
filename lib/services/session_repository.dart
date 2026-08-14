@@ -13,6 +13,17 @@ class SessionRepository {
     return await _dao.getActiveSession(route: route, frequency: frequency);
   }
 
+  Future<Map<String, dynamic>?> getActiveTrackingSession({
+    int? route,
+    int? frequency,
+  }) async {
+    return await _dao.getActiveSession(
+      route: route,
+      frequency: frequency,
+      kind: SessionDao.kindTracking,
+    );
+  }
+
   Future<int> insertSession(String name, {int? route, int? frequency}) async {
     return await _dao.insertSession(
       DateTime.now().toIso8601String(),
@@ -22,11 +33,36 @@ class SessionRepository {
     );
   }
 
-  Future<void> closeSession(int sessionId) async {
-    await _dao.closeSession(
-      sessionId,
+  Future<int> insertGuideSession(
+    String name, {
+    int? route,
+    int? frequency,
+  }) async {
+    return await _dao.insertSession(
       DateTime.now().toIso8601String(),
+      name: name,
+      route: route,
+      frequency: frequency,
+      kind: SessionDao.kindGuide,
     );
+  }
+
+  Future<int> insertTrackingSession(
+    String name, {
+    int? route,
+    int? frequency,
+  }) async {
+    return await _dao.insertSession(
+      DateTime.now().toIso8601String(),
+      name: name,
+      route: route,
+      frequency: frequency,
+      kind: SessionDao.kindTracking,
+    );
+  }
+
+  Future<void> closeSession(int sessionId) async {
+    await _dao.closeSession(sessionId, DateTime.now().toIso8601String());
   }
 
   Future<List<int>> getVisitedClientIds(int sessionId) async {
@@ -63,6 +99,20 @@ class SessionRepository {
     int? frequency,
   }) async {
     return await _dao.getSessions(route: route, frequency: frequency);
+  }
+
+  Future<List<Map<String, dynamic>>> getGuideSessions({
+    int? route,
+    int? frequency,
+  }) async {
+    return await _dao.getGuideSessions(route: route, frequency: frequency);
+  }
+
+  Future<List<Map<String, dynamic>>> getTrackingSessions({
+    int? route,
+    int? frequency,
+  }) async {
+    return await _dao.getTrackingSessions(route: route, frequency: frequency);
   }
 
   Future<void> deleteSession(int sessionId) async {

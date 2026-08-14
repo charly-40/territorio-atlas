@@ -2,6 +2,9 @@ import 'package:sqflite/sqflite.dart';
 import '../db/database_helper.dart';
 
 class SessionDao {
+  static const String kindGuide = 'guide';
+  static const String kindTracking = 'tracking';
+
   final dbHelper = DatabaseHelper.instance;
 
   Future<Database> get _db async => await dbHelper.database;
@@ -13,6 +16,7 @@ class SessionDao {
     String? name,
     int? route,
     int? frequency,
+    String kind = kindTracking,
   }) async {
     final db = await _db;
 
@@ -22,6 +26,7 @@ class SessionDao {
       'end_time': null,
       'route': route,
       'frequency': frequency,
+      'kind': kind,
     });
   }
   // ================= CLOSE SESSION =================
@@ -41,6 +46,7 @@ class SessionDao {
   Future<Map<String, dynamic>?> getActiveSession({
     int? route,
     int? frequency,
+    String kind = kindTracking,
   }) async {
     final db = await _db;
     final hasContext = route != null && frequency != null;
@@ -48,9 +54,9 @@ class SessionDao {
     final result = await db.query(
       'sessions',
       where: hasContext
-          ? 'end_time IS NULL AND route = ? AND frequency = ?'
-          : 'end_time IS NULL',
-      whereArgs: hasContext ? [route, frequency] : null,
+          ? 'end_time IS NULL AND kind = ? AND route = ? AND frequency = ?'
+          : 'end_time IS NULL AND kind = ?',
+      whereArgs: hasContext ? [kind, route, frequency] : [kind],
       orderBy: 'start_time DESC',
       limit: 1,
     );
@@ -64,16 +70,43 @@ class SessionDao {
   Future<List<Map<String, dynamic>>> getSessions({
     int? route,
     int? frequency,
+    String? kind,
   }) async {
     final db = await _db;
     final hasContext = route != null && frequency != null;
+    final whereParts = <String>[];
+    final whereArgs = <Object?>[];
+
+    if (hasContext) {
+      whereParts.add('route = ? AND frequency = ?');
+      whereArgs.addAll([route, frequency]);
+    }
+
+    if (kind != null) {
+      whereParts.add('kind = ?');
+      whereArgs.add(kind);
+    }
 
     return await db.query(
       'sessions',
-      where: hasContext ? 'route = ? AND frequency = ?' : null,
-      whereArgs: hasContext ? [route, frequency] : null,
+      where: whereParts.isEmpty ? null : whereParts.join(' AND '),
+      whereArgs: whereArgs.isEmpty ? null : whereArgs,
       orderBy: 'start_time DESC',
     );
+  }
+
+  Future<List<Map<String, dynamic>>> getGuideSessions({
+    int? route,
+    int? frequency,
+  }) async {
+    return getSessions(route: route, frequency: frequency, kind: kindGuide);
+  }
+
+  Future<List<Map<String, dynamic>>> getTrackingSessions({
+    int? route,
+    int? frequency,
+  }) async {
+    return getSessions(route: route, frequency: frequency, kind: kindTracking);
   }
 
   // ================= DELETE =================

@@ -3,6 +3,9 @@ package com.example.tracker_osm.auto
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Opens Flutter/sqflite's atlas.db in read-only mode. No INSERT/UPDATE/DELETE paths exist here. */
 class AtlasReadOnlyDatabase(private val context: Context) {
@@ -11,15 +14,21 @@ class AtlasReadOnlyDatabase(private val context: Context) {
         if (!dbFile.exists()) return AutoOperationSnapshot(null, null, emptyList(), emptyList(), false)
 
         return SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            if (!hasColumn(db, "sessions", "kind")) {
+                return@use AutoOperationSnapshot(null, null, emptyList(), emptyList(), true)
+            }
+
             val session = db.rawQuery(
                 """
                 SELECT id, route, frequency
                 FROM sessions
                 WHERE end_time IS NULL
+                  AND kind = 'tracking'
+                  AND substr(start_time, 1, 10) = ?
                 ORDER BY start_time DESC
                 LIMIT 1
                 """.trimIndent(),
-                emptyArray(),
+                arrayOf(todayIsoDate()),
             ).use { if (it.moveToFirst()) SessionRow(it.int("id"), it.nullableInt("route"), it.nullableInt("frequency")) else null }
 
             if (session?.route == null || session.frequency == null) {
@@ -68,6 +77,18 @@ class AtlasReadOnlyDatabase(private val context: Context) {
         "SELECT lat, lng FROM points WHERE session_id = ? ORDER BY timestamp ASC",
         arrayOf(sessionId.toString()),
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(GeoPoint(cursor.double("lat"), cursor.double("lng"))) } }
+
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean = db.rawQuery(
+        "PRAGMA table_info($table)",
+        emptyArray(),
+    ).use { cursor ->
+        while (cursor.moveToNext()) {
+            if (cursor.string("name") == column) return@use true
+        }
+        false
+    }
+
+    private fun todayIsoDate(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private data class SessionRow(val id: Int, val route: Int?, val frequency: Int?)
 

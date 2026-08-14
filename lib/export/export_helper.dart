@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:open_filex/open_filex.dart';
 
+import '../services/portable_backup_service.dart';
+
 class ExportHelper {
   // ================= DIRECTORIO INTERNO SEGURO =================
 
@@ -186,6 +188,33 @@ class ExportHelper {
   // ================= BACKUP BASE DE DATOS =================
 
   static Future<File> exportDatabaseBackup() async {
+    return _exportConsistentDatabaseBackup();
+  }
+
+  static Future<File> _exportConsistentDatabaseBackup() async {
+    final service = PortableBackupService();
+    final backup = await service.createTemporaryBackup();
+    final dir = await getExportDir();
+    final backupFile = File('${dir.path}/${backup.suggestedName}');
+
+    try {
+      await backup.file.copy(backupFile.path);
+      await service.validateBackupFile(
+        backupFile,
+        requireCurrentSchemaTables: true,
+      );
+      return backupFile;
+    } finally {
+      if (await backup.file.exists()) {
+        await backup.file.delete();
+      }
+    }
+  }
+
+  @Deprecated(
+    'Usar exportDatabaseBackup(), que genera una copia SQLite validada.',
+  )
+  static Future<File> legacyExportDatabaseBackup() async {
     final dbDir = await getDatabasesPath();
 
     final dbFile = File('$dbDir/atlas.db');

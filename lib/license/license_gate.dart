@@ -25,6 +25,9 @@ class _LicenseGateState extends State<LicenseGate> {
   Future<void> _checkLicense() async {
     try {
       final status = await widget.service.getStatus();
+      if (status == LicenseStatus.valid) {
+        await widget.service.registerSuccessfulSession();
+      }
       if (!mounted) return;
       setState(() => _status = status);
     } catch (error, stack) {

@@ -23,6 +23,7 @@ class ClientInfoPanel extends StatelessWidget {
     if (client == null) return const SizedBox.shrink();
 
     final observations = (client!['observations'] ?? '').toString();
+    final phone = (client!['phone'] ?? '').toString().trim();
 
     return Positioned(
       left: 16,
@@ -84,6 +85,13 @@ class ClientInfoPanel extends StatelessWidget {
                 '${client!['has_cooler'] == 1 ? "❄ " : ""}'
                 '${client!['has_tables'] == 1 ? "🪑 " : ""}',
                 style: const TextStyle(color: Colors.white),
+              ),
+
+              const SizedBox(height: 8),
+
+              Text(
+                'Teléfono: ${phone.isEmpty ? "Sin teléfono registrado" : phone}',
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
 
               // 🟢 OBSERVACIONES

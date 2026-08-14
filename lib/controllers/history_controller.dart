@@ -19,10 +19,10 @@ class HistoryController extends ChangeNotifier {
   void Function(String message)? onEvent;
 
   HistoryController({HistoryCoordinator? coordinator})
-      : coordinator = coordinator ?? HistoryCoordinator();
+    : coordinator = coordinator ?? HistoryCoordinator();
 
   Future<void> loadSessions() async {
-    sessions = await SessionDao().getSessions(
+    sessions = await SessionDao().getTrackingSessions(
       route: OperationContextService.activeRoute,
       frequency: OperationContextService.activeFrequency,
     );
@@ -35,6 +35,46 @@ class HistoryController extends ChangeNotifier {
       onEvent?.call('Backup creado');
     } catch (e) {
       onEvent?.call('Error backup: $e');
+    }
+  }
+
+  Future<void> handleCreatePortableBackup(BuildContext context) async {
+    File? tempFile;
+    try {
+      final backup = await BackupHelper.createPortableBackup();
+      tempFile = backup.file;
+
+      if (!context.mounted) return;
+      final option = await coordinator.chooseBackupDelivery(context);
+      if (!context.mounted) return;
+
+      if (option == null) {
+        onEvent?.call('Respaldo cancelado');
+        return;
+      }
+
+      switch (option) {
+        case BackupDeliveryOption.save:
+          final savedPath = await BackupHelper.savePortableBackup(backup);
+          if (savedPath == null || savedPath.isEmpty) {
+            onEvent?.call('Guardado cancelado');
+            return;
+          }
+          onEvent?.call('Respaldo completo creado: ${backup.suggestedName}');
+          break;
+        case BackupDeliveryOption.share:
+          await BackupHelper.sharePortableBackup(backup);
+          onEvent?.call(
+            'Respaldo completo compartido: ${backup.suggestedName}',
+          );
+          break;
+      }
+    } catch (e) {
+      onEvent?.call('Error creando respaldo: $e');
+    } finally {
+      if (tempFile != null && await tempFile.exists()) {
+        await tempFile.delete();
+      }
     }
   }
 
@@ -114,7 +154,10 @@ class HistoryController extends ChangeNotifier {
     await ExportHelper.openOrShare(context, file);
   }
 
-  Future<void> _exportRouteClientsKML(BuildContext context, int sessionId) async {
+  Future<void> _exportRouteClientsKML(
+    BuildContext context,
+    int sessionId,
+  ) async {
     final raw = await PointDao().getRoutePointsRaw(sessionId);
     final points = raw
         .map((e) => LatLng(e['lat'] as double, e['lng'] as double))
@@ -138,10 +181,7 @@ class HistoryController extends ChangeNotifier {
     await ExportHelper.openOrShare(context, file);
   }
 
-  Future<void> handleDeleteSession(
-    BuildContext context,
-    int sessionId,
-  ) async {
+  Future<void> handleDeleteSession(BuildContext context, int sessionId) async {
     final ok = await coordinator.confirmDeleteSession(context);
     if (!ok) return;
 
@@ -182,4 +222,29 @@ class HistoryController extends ChangeNotifier {
     }
   }
 
+  Future<bool> handleRestoreFromFile(BuildContext context) async {
+    try {
+      final selected = await RestoreHelper.pickBackupFile();
+      if (!context.mounted || selected == null) return false;
+
+      final validation = await RestoreHelper.validateBackupFile(selected);
+      if (!context.mounted) return false;
+
+      final ok = await coordinator.confirmPortableRestoreBackup(
+        context,
+        selected.path.split('/').last,
+        schemaVersion: validation.schemaVersion,
+        requiresUpgrade: validation.requiresUpgrade,
+        fileSizeBytes: validation.fileSizeBytes,
+      );
+      if (!ok) return false;
+
+      await RestoreHelper.restoreFromFile(selected);
+      onEvent?.call('Respaldo restaurado');
+      return true;
+    } catch (e) {
+      onEvent?.call('Error restaurando respaldo: $e');
+      return false;
+    }
+  }
 }

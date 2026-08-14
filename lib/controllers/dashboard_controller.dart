@@ -73,6 +73,11 @@ class DashboardController extends ChangeNotifier {
     await loadStats();
   }
 
+  Future<void> openPhoneDirectory(BuildContext context) async {
+    await _coordinator.openPhoneDirectory(context);
+    await loadStats();
+  }
+
   Future<void> openBitacora(BuildContext context) async {
     await _coordinator.openBitacora(context);
     await loadStats();

@@ -7,11 +7,12 @@ enum LicenseStatus { notActivated, valid, expired }
 class LicenseService {
   final LicenseRepository repository;
   final LicenseCache cache;
+  bool _trialSessionRegisteredForCurrentEntry = false;
 
   static const int maxTrialSessions = 5;
 
   LicenseService(this.repository, [LicenseCache? cache])
-      : cache = cache ?? LicenseCache();
+    : cache = cache ?? LicenseCache();
 
   Future<LicenseStatus> _statusFromCache() async {
     final localDeviceId = await DeviceIdService.generate();
@@ -71,7 +72,9 @@ class LicenseService {
     return getStatusWithRefresh();
   }
 
-  Future<LicenseStatus> getStatusWithRefresh({bool forceRefresh = false}) async {
+  Future<LicenseStatus> getStatusWithRefresh({
+    bool forceRefresh = false,
+  }) async {
     final token = await cache.getToken();
     if (token == null) {
       return LicenseStatus.notActivated;
@@ -158,6 +161,8 @@ class LicenseService {
   // ================= REGISTRAR SESIÓN EXITOSA (TRIAL) =================
 
   Future<void> registerSuccessfulSession() async {
+    if (_trialSessionRegisteredForCurrentEntry) return;
+
     final token = await cache.getToken();
     if (token == null) return;
 
@@ -165,6 +170,7 @@ class LicenseService {
 
     if (serverDeviceId.isEmpty) {
       await cache.incrementTrialSessions();
+      _trialSessionRegisteredForCurrentEntry = true;
     }
   }
 
@@ -196,5 +202,9 @@ class LicenseService {
 
   Future<String?> getToken() async {
     return cache.getToken();
+  }
+
+  Future<String?> getServerDeviceId() async {
+    return cache.getServerDeviceId();
   }
 }

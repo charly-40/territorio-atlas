@@ -12,6 +12,11 @@ class LicenseController extends ChangeNotifier {
 
   LicenseController({required this.licenseService});
 
+  void setError(String message) {
+    error = message;
+    notifyListeners();
+  }
+
   Future<void> loadTrialInfo() async {
     try {
       final count = await licenseService.getTrialCount();

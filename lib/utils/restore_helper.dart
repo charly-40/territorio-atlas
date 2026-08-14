@@ -1,9 +1,10 @@
 import 'dart:io';
-import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart';
-import '../db/database_helper.dart';
+import 'package:file_picker/file_picker.dart';
+import '../services/portable_backup_service.dart';
 
 class RestoreHelper {
+  static final PortableBackupService _service = PortableBackupService();
+
   // ================= LISTAR BACKUPS =================
 
   static Future<List<File>> listBackups() async {
@@ -28,26 +29,23 @@ class RestoreHelper {
   // ================= RESTAURAR BACKUP =================
 
   static Future<void> restoreFromFile(File backupFile) async {
-    if (!await backupFile.exists()) {
-      throw Exception("Backup no encontrado");
-    }
+    await _service.restoreValidatedBackup(backupFile);
+  }
 
-    // 1 cerrar SQLite y limpiar singleton
-    await DatabaseHelper.instance.resetDatabase();
+  static Future<File?> pickBackupFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Seleccionar respaldo de Territorio Atlas',
+      type: FileType.custom,
+      allowedExtensions: ['db'],
+      allowMultiple: false,
+    );
 
-    // 2 obtener ruta real de la DB
-    final dbPath = await getDatabasesPath();
+    final path = result?.files.single.path;
+    if (path == null) return null;
+    return File(path);
+  }
 
-    final atlasPath = join(dbPath, 'atlas.db');
-
-    final atlasFile = File(atlasPath);
-
-    // 3 borrar base actual
-    if (await atlasFile.exists()) {
-      await atlasFile.delete();
-    }
-
-    // 4 copiar backup
-    await backupFile.copy(atlasPath);
+  static Future<BackupValidationResult> validateBackupFile(File backupFile) {
+    return _service.validateBackupFile(backupFile);
   }
 }

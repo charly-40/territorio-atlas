@@ -37,6 +37,17 @@ class _LicenseScreenState extends State<LicenseScreen> {
 
     if (!success) return;
 
+    final authorized = await widget.licenseService.revalidateNow();
+    if (!mounted) return;
+
+    if (!authorized) {
+      _controllerState.setError('Licencia vencida o sin sesiones disponibles');
+      return;
+    }
+
+    await widget.licenseService.registerSuccessfulSession();
+    if (!mounted) return;
+
     await _coordinator.navigateToDashboard(context, widget.licenseService);
   }
 

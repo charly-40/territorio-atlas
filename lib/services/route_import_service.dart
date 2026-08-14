@@ -47,7 +47,7 @@ class RouteImportService {
     }
 
     final name = _sessionName(picked.name, format);
-    final sessionId = await _sessionRepository.insertSession(
+    final sessionId = await _sessionRepository.insertGuideSession(
       name,
       route: route,
       frequency: frequency,
