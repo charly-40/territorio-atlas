@@ -4,6 +4,7 @@ import '../db/database_helper.dart';
 import '../models/visit_context.dart';
 import 'atlas_sales_screen.dart';
 import 'catalog_screen.dart';
+import 'commercial_engine_diagnostic_screen.dart';
 import 'promotions_screen.dart';
 
 class CommercialAccessScreen extends StatelessWidget {
@@ -81,6 +82,20 @@ class CommercialAccessScreen extends StatelessWidget {
                 icon: Icons.storefront_outlined,
                 color: _ink,
                 onTap: () => _openAtlasSalesTest(context),
+              ),
+              const SizedBox(height: 16),
+              _CommercialButton(
+                label: 'Diagnostico BD FROID',
+                icon: Icons.storage_outlined,
+                color: _muted,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const CommercialEngineDiagnosticScreen(),
+                    ),
+                  );
+                },
               ),
               const Spacer(flex: 2),
             ],
