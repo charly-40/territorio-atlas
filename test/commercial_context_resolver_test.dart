@@ -240,6 +240,14 @@ class _FakeCommercialDataAccess implements CommercialDataReader {
   }
 
   @override
+  Future<List<CommercialProductRecord>> getAvailableProductsForPortfolio({
+    required String portfolioCode,
+    required String priceListCode,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<List<CommercialMultipleRecord>> getProductMultiples({
     required String productCode,
   }) {

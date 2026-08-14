@@ -143,6 +143,11 @@ abstract class CommercialDataReader {
 
   Future<CommercialProductRecord?> getProduct({required String productCode});
 
+  Future<List<CommercialProductRecord>> getAvailableProductsForPortfolio({
+    required String portfolioCode,
+    required String priceListCode,
+  });
+
   Future<List<CommercialMultipleRecord>> getProductMultiples({
     required String productCode,
   });
@@ -221,6 +226,29 @@ LIMIT 1
 
     if (rows.isEmpty) return null;
     return CommercialProductRecord(_copyRow(rows.first));
+  }
+
+  Future<List<CommercialProductRecord>> getAvailableProductsForPortfolio({
+    required String portfolioCode,
+    required String priceListCode,
+  }) async {
+    final rows = await _select(
+      '''
+SELECT DISTINCT PRO.*
+FROM PRO_PRODUCTO PRO,
+     PRO_PORTAFOLIO PORTAFOLIO,
+     VTA_PRECIODET LISTA
+WHERE PRO.PRODUC_CODIGO_K = PORTAFOLIO.PRODUC_CODIGO_K
+  AND PRO.PRODUC_CODIGO_K = LISTA.PRODUC_CODIGO_K
+  AND PORTAFOLIO.CFGPTF_CODIGO_K = ?
+  AND LISTA.VTAPRL_CODIGO_K = ?
+''',
+      [portfolioCode, priceListCode],
+    );
+
+    return rows
+        .map((row) => CommercialProductRecord(_copyRow(row)))
+        .toList(growable: false);
   }
 
   Future<List<CommercialMultipleRecord>> getProductMultiples({
