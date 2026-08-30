@@ -45,4 +45,5 @@ flutter {
 
 dependencies {
     implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.core:core-ktx:1.13.1")
 }

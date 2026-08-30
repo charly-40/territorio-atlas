@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/order_capture.dart';
+import 'operational_date_resolver.dart';
 import 'order_persistence_mapper.dart';
 
 class OrderPersistenceException implements Exception {
@@ -246,12 +247,7 @@ class OrderPersistenceGateway {
     DateTime fallback,
   ) async {
     final columns = await _columns(txn, 'SYS_PARAMETROS');
-    const candidates = [
-      'SYSPAR_HORARIO_INI',
-      'SYSPAR_FECHA',
-      'SYSPAR_FECHAOPERACION',
-      'SYSPAR_FECHA_OPERACION',
-    ];
+    const candidates = OperationalDateResolver.dateColumnCandidates;
     final dateColumn = candidates.firstWhere(
       columns.contains,
       orElse: () => '',
@@ -265,7 +261,8 @@ class OrderPersistenceGateway {
     );
     if (rows.isEmpty) return fallback;
 
-    return _parseDate(rows.first[dateColumn]) ?? fallback;
+    return OperationalDateResolver.parseDate(rows.first[dateColumn]) ??
+        fallback;
   }
 
   DateTime _resolveDeliveryDate(DateTime operationDate, DateTime fallback) {
@@ -512,13 +509,6 @@ AND CTEPRO_TIPO_K = ?
       value.minute,
       value.second,
     );
-  }
-
-  DateTime? _parseDate(Object? value) {
-    final text = value?.toString().trim() ?? '';
-    if (text.isEmpty) return null;
-    return DateTime.tryParse(text) ??
-        DateTime.tryParse(text.replaceFirst(' ', 'T'));
   }
 
   Future<void> _insertMapped(

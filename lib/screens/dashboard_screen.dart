@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../controllers/dashboard_controller.dart';
 import '../license/license_service.dart';
@@ -21,8 +22,8 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late final DashboardController _controller;
   LicenseSnapshot? _licenseSnapshot;
+  String _atlasVersion = '';
 
-  static const String _atlasVersion = 'v1.0.0+1';
   static const Color _background = Color(0xFFF8FBFF);
   static const Color _panelBackground = Color(0xFFFFFFFF);
   static const Color _ink = Color(0xFF07142C);
@@ -49,6 +50,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _controller = DashboardController(licenseService: widget.licenseService);
     _controller.loadStats();
     _loadLicenseSnapshot();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    if (!mounted) return;
+
+    setState(() {
+      _atlasVersion = '${packageInfo.version}+${packageInfo.buildNumber}';
+    });
   }
 
   Future<void> _loadLicenseSnapshot() async {
@@ -495,9 +506,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   alignment: WrapAlignment.center,
                   children: [
                     ...statuses,
-                    const Text(
+                    Text(
                       _atlasVersion,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: _muted,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -513,9 +524,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const _FooterDivider(),
                     Expanded(child: statuses[2]),
                     const SizedBox(width: 12),
-                    const Text(
+                    Text(
                       _atlasVersion,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: _muted,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

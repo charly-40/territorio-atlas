@@ -11,6 +11,7 @@ import '../services/commercial_read_only_connection.dart';
 import '../services/combo_engine.dart';
 import '../services/existing_order_loader.dart';
 import '../services/operation_context_service.dart';
+import '../services/operational_date_resolver.dart';
 import '../services/order_persistence_gateway.dart';
 import '../services/price_engine.dart';
 import '../services/product_availability_resolver.dart';
@@ -209,6 +210,8 @@ class _CommercialOrderEntryScreenState
             products: productsResult.products,
           );
       final openedAt = DateTime.now();
+      final operationDate = await const OperationalDateResolver()
+          .resolveFromCommercialData(dataAccess, openedAt);
       final deliveryDate = openedAt.toIso8601String().substring(0, 10);
       final productRows = <_CommercialProductRow>[];
 
@@ -294,7 +297,7 @@ class _CommercialOrderEntryScreenState
         return;
       }
       final draftOpenedAt = existingOrder?.openedAt ?? openedAt;
-      final draftOperationDate = existingOrder?.operationDate ?? openedAt;
+      final draftOperationDate = existingOrder?.operationDate ?? operationDate;
       final draftDeliveryDate = existingOrder?.deliveryDate ?? openedAt;
 
       final controller = OrderCaptureController(

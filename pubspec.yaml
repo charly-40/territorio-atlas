@@ -2,7 +2,7 @@ name: tracker_osm
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.11.0
@@ -26,6 +26,7 @@ dependencies:
   archive: ^3.4.10
   crypto: ^3.0.3
   http: ^1.2.1
+  package_info_plus: ^8.3.1
   device_info_plus: ^10.1.0
   shared_preferences: ^2.2.2
 

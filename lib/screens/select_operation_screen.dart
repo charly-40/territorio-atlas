@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../controllers/dashboard_controller.dart';
 import '../db/database_helper.dart';
@@ -8,8 +9,6 @@ import '../services/operation_context_service.dart';
 import 'backup_recovery_screen.dart';
 import 'dashboard_screen.dart';
 import 'imports_screen.dart';
-
-const _atlasVersion = '1.0.0+1';
 
 class OperationSummary {
   final int totalClients;
@@ -115,6 +114,7 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
     clientsByRoute: {},
   );
   LicenseSnapshot? licenseSnapshot;
+  String _atlasVersion = '';
 
   @override
   void initState() {
@@ -148,6 +148,7 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
     final expiration = await widget.licenseService.getExpirationDate();
     final serverDeviceId = await widget.licenseService.getServerDeviceId();
     final trialSessions = await widget.licenseService.getTrialCount();
+    final packageInfo = await PackageInfo.fromPlatform();
 
     if (!mounted) return;
 
@@ -169,6 +170,7 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
         hasServerDeviceId: serverDeviceId != null && serverDeviceId.isNotEmpty,
         trialSessions: trialSessions,
       );
+      _atlasVersion = '${packageInfo.version}+${packageInfo.buildNumber}';
       loading = false;
     });
   }
@@ -529,15 +531,15 @@ class _SelectOperationScreenState extends State<SelectOperationScreen> {
                     : 'Sesiones de prueba',
                 value: _formatTrialSessions(licenseSnapshot),
               ),
-              const _FooterItem(label: 'Versi\u00f3n', value: _atlasVersion),
+              _FooterItem(label: 'Versi\u00f3n', value: _atlasVersion),
             ],
           ),
         ),
         const SizedBox(height: 18),
-        const Text(
+        Text(
           _atlasVersion,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             color: _muted,
             fontSize: 13,
             fontWeight: FontWeight.w700,
