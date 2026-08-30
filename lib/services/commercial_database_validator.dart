@@ -113,6 +113,7 @@ class CommercialDatabaseValidator {
     'VTA_PROMOCIONES',
     'VTA_FILTROSPROMO',
     'CTE_IMPUESTO',
+    'CFG_NOVENTA',
   ];
 
   const CommercialDatabaseValidator();

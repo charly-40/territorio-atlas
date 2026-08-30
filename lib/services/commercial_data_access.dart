@@ -131,6 +131,34 @@ class CommercialPriceRecord {
   Object? get aiDiListFlag => fields['VTAPRL_LISTAAIODI'];
 }
 
+class CommercialNoSaleReasonRecord {
+  final Map<String, Object?> fields;
+
+  const CommercialNoSaleReasonRecord(this.fields);
+
+  int? get code {
+    final value = fields['CFGNOV_CODIGO_K'];
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  String get shortDescription {
+    return fields['CFGNOV_DESCCORTA']?.toString().trim() ?? '';
+  }
+
+  String get description {
+    return fields['CFGNOV_DESCRIPCION']?.toString().trim() ?? '';
+  }
+
+  String get displayText {
+    final label = description.isNotEmpty ? description : shortDescription;
+    final codeValue = code;
+    if (codeValue == null) return label;
+    return '$codeValue - $label';
+  }
+}
+
 abstract class CommercialDataReader {
   Future<CommercialClientAddress?> getClientAddress({
     required String clientCode,
@@ -170,10 +198,19 @@ abstract class CommercialDataReader {
   });
 }
 
-class CommercialDataAccess implements CommercialDataReader {
-  final CommercialReadOnlyConnection _connection;
+abstract class CommercialDynamicDataReader {
+  Future<List<Map<String, Object?>>> selectRows(
+    String sql, [
+    List<Object?>? arguments,
+  ]);
+}
 
-  const CommercialDataAccess(this._connection);
+class CommercialDataAccess
+    implements CommercialDataReader, CommercialDynamicDataReader {
+  final CommercialReadOnlyConnection _connection;
+  final Map<String, Set<String>> _tableColumnCache;
+
+  CommercialDataAccess(this._connection) : _tableColumnCache = {};
 
   Future<CommercialClientAddress?> getClientAddress({
     required String clientCode,
@@ -197,6 +234,10 @@ LIMIT 1
   Future<List<CommercialTaxRecord>> getClientTaxes({
     required String clientCode,
   }) async {
+    if (!_hasDetectedTable('CTE_IMPUESTO')) {
+      return const [];
+    }
+
     final rows = await _select(
       '''
 SELECT CFGIMP_CODIGO_K, CFGIMP_TIPO, CFGIMP_PORCENTAJE
@@ -254,16 +295,40 @@ WHERE PRO.PRODUC_CODIGO_K = PORTAFOLIO.PRODUC_CODIGO_K
   Future<List<CommercialMultipleRecord>> getProductMultiples({
     required String productCode,
   }) async {
+    final multipleColumns = await _readTableColumns('PRO_MULTIPLO');
+    final productColumns = await _readTableColumns('PRO_PRODUCTO');
+    _requireColumns(
+      tableName: 'PRO_MULTIPLO',
+      actualColumns: multipleColumns,
+      requiredColumns: const [
+        'PRODUC_CODIGO_K',
+        'PROUND_CODIGO_K',
+        'PROMUL_MULTIPLICA',
+      ],
+    );
+
+    final selectedColumns = <String>[
+      'MULTI.PRODUC_CODIGO_K',
+      'MULTI.PROUND_CODIGO_K',
+      'MULTI.PROMUL_MULTIPLICA',
+    ];
+    if (multipleColumns.contains('PROMUL_PESO')) {
+      selectedColumns.add('MULTI.PROMUL_PESO');
+    }
+    if (multipleColumns.contains('PROMUL_BLOQUEAMODIF_FRACC')) {
+      selectedColumns.add('MULTI.PROMUL_BLOQUEAMODIF_FRACC');
+    }
+    if (productColumns.contains('PRODUC_PZAXUND')) {
+      selectedColumns.add('PRO.PRODUC_PZAXUND AS PRODUC_PZAXUND');
+    }
+
     final rows = await _select(
       '''
-SELECT PRODUC_CODIGO_K,
-       PROUND_CODIGO_K,
-       PROMUL_MULTIPLICA,
-       PROMUL_PESO,
-       PROMUL_BLOQUEAMODIF_FRACC,
-       PRODUC_PZAXUND
-FROM PRO_MULTIPLO
-WHERE PRODUC_CODIGO_K = ?
+SELECT ${selectedColumns.join(', ')}
+FROM PRO_MULTIPLO MULTI
+LEFT JOIN PRO_PRODUCTO PRO
+  ON PRO.PRODUC_CODIGO_K = MULTI.PRODUC_CODIGO_K
+WHERE MULTI.PRODUC_CODIGO_K = ?
 ''',
       [productCode],
     );
@@ -333,6 +398,47 @@ LIMIT 1
     return CommercialPriceRecord(_copyRow(rows.first));
   }
 
+  Future<List<CommercialNoSaleReasonRecord>> getNoSaleReasons() async {
+    if (!_hasDetectedTable('CFG_NOVENTA')) {
+      return const [];
+    }
+
+    final columns = await _readTableColumns('CFG_NOVENTA');
+    _requireColumns(
+      tableName: 'CFG_NOVENTA',
+      actualColumns: columns,
+      requiredColumns: const ['CFGNOV_CODIGO_K'],
+    );
+
+    final selectedColumns = <String>['CFGNOV_CODIGO_K'];
+    if (columns.contains('CFGNOV_DESCCORTA')) {
+      selectedColumns.add('CFGNOV_DESCCORTA');
+    }
+    if (columns.contains('CFGNOV_DESCRIPCION')) {
+      selectedColumns.add('CFGNOV_DESCRIPCION');
+    }
+
+    final rows = await _select('''
+SELECT ${selectedColumns.join(', ')}
+FROM CFG_NOVENTA
+WHERE CFGNOV_CODIGO_K IS NOT NULL
+ORDER BY CAST(CFGNOV_CODIGO_K AS INTEGER)
+''', const []);
+
+    return rows
+        .map((row) => CommercialNoSaleReasonRecord(_copyRow(row)))
+        .where((reason) => reason.code != null)
+        .toList(growable: false);
+  }
+
+  Future<List<Map<String, Object?>>> selectRows(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async {
+    final rows = await _select(sql, arguments ?? const []);
+    return rows.map(_copyRow).toList(growable: false);
+  }
+
   Future<List<Map<String, Object?>>> _select(
     String sql,
     List<Object?> arguments,
@@ -354,6 +460,77 @@ LIMIT 1
 
   Map<String, Object?> _copyRow(Map<String, Object?> row) {
     return Map<String, Object?>.unmodifiable(row);
+  }
+
+  bool _hasDetectedTable(String tableName) {
+    return _connection.validation.detectedTables.contains(tableName);
+  }
+
+  Future<Set<String>> _readTableColumns(String tableName) async {
+    final cached = _tableColumnCache[tableName];
+    if (cached != null) return cached;
+
+    final rows = await _select(
+      '''
+SELECT sql
+FROM sqlite_master
+WHERE type = 'table'
+  AND name = ?
+LIMIT 1
+''',
+      [tableName],
+    );
+    final createStatement = rows.isEmpty
+        ? ''
+        : rows.first['sql']?.toString() ?? '';
+    final columns = _parseCreateTableColumns(createStatement);
+    _tableColumnCache[tableName] = columns;
+    return columns;
+  }
+
+  Set<String> _parseCreateTableColumns(String createStatement) {
+    final openIndex = createStatement.indexOf('(');
+    final closeIndex = createStatement.lastIndexOf(')');
+    if (openIndex < 0 || closeIndex <= openIndex) return const {};
+
+    final body = createStatement.substring(openIndex + 1, closeIndex);
+    final columns = <String>{};
+    for (final definition in body.split(',')) {
+      final trimmed = definition.trim();
+      if (trimmed.isEmpty) continue;
+
+      final name = trimmed.split(RegExp(r'\s+')).first.trim();
+      final normalized = name.replaceAll('"', '').replaceAll('`', '');
+      if (normalized.isEmpty || _isTableConstraint(normalized)) continue;
+      columns.add(normalized);
+    }
+    return Set<String>.unmodifiable(columns);
+  }
+
+  bool _isTableConstraint(String token) {
+    final upper = token.toUpperCase();
+    return upper == 'PRIMARY' ||
+        upper == 'FOREIGN' ||
+        upper == 'UNIQUE' ||
+        upper == 'CHECK' ||
+        upper == 'CONSTRAINT';
+  }
+
+  void _requireColumns({
+    required String tableName,
+    required Set<String> actualColumns,
+    required List<String> requiredColumns,
+  }) {
+    final missing = requiredColumns
+        .where((column) => !actualColumns.contains(column))
+        .toList(growable: false);
+    if (missing.isEmpty) return;
+
+    throw CommercialDataAccessException(
+      kind: CommercialDataAccessFailureKind.missingColumn,
+      message:
+          '$tableName no contiene columnas obligatorias: ${missing.join(', ')}.',
+    );
   }
 
   CommercialDataAccessFailureKind _classifyDatabaseException(

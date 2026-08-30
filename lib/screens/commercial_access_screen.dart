@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../db/database_helper.dart';
-import '../models/visit_context.dart';
-import 'atlas_sales_screen.dart';
 import 'catalog_screen.dart';
 import 'commercial_engine_diagnostic_screen.dart';
 import 'promotions_screen.dart';
@@ -78,13 +75,6 @@ class CommercialAccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _CommercialButton(
-                label: 'Atlas Sales (prueba)',
-                icon: Icons.storefront_outlined,
-                color: _ink,
-                onTap: () => _openAtlasSalesTest(context),
-              ),
-              const SizedBox(height: 16),
-              _CommercialButton(
                 label: 'Diagnostico BD FROID',
                 icon: Icons.storage_outlined,
                 color: _muted,
@@ -103,122 +93,6 @@ class CommercialAccessScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _openAtlasSalesTest(BuildContext context) async {
-    final client = await _selectTestClient(context);
-
-    if (client == null || !context.mounted) {
-      return;
-    }
-
-    final customerId = client['id'] as int?;
-
-    if (customerId == null) {
-      return;
-    }
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AtlasSalesScreen(
-          customerId: customerId,
-          contextData: VisitContext(
-            client: client,
-            route: _asInt(client['route']),
-            frequency: _asInt(client['frequency']),
-            followMode: false,
-            automaticDetection: false,
-            sessionId: null,
-            currentPosition: null,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<Map<String, dynamic>?> _selectTestClient(BuildContext context) async {
-    final db = await DatabaseHelper.instance.database;
-    final rows = await db.rawQuery('''
-      SELECT
-        id,
-        external_id,
-        business_name,
-        client_name,
-        route,
-        frequency
-      FROM clients
-      ORDER BY
-        route,
-        frequency,
-        route_order,
-        business_name
-      LIMIT 60
-      ''');
-
-    if (!context.mounted) {
-      return null;
-    }
-
-    if (rows.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No hay clientes para probar Atlas Sales'),
-        ),
-      );
-      return null;
-    }
-
-    return showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      builder: (context) {
-        return SafeArea(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(12),
-            itemCount: rows.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final client = Map<String, dynamic>.from(rows[index]);
-              final businessName =
-                  client['business_name']?.toString().trim() ?? '';
-              final clientName = client['client_name']?.toString().trim() ?? '';
-              final externalId = client['external_id']?.toString().trim() ?? '';
-
-              return ListTile(
-                dense: true,
-                title: Text(
-                  businessName.isEmpty ? 'Cliente sin negocio' : businessName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  [
-                    if (clientName.isNotEmpty) clientName,
-                    if (externalId.isNotEmpty) 'ID $externalId',
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.pop(context, client),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  int? _asInt(Object? value) {
-    if (value is int) {
-      return value;
-    }
-
-    if (value is num) {
-      return value.toInt();
-    }
-
-    return int.tryParse(value?.toString() ?? '');
   }
 }
 

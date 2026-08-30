@@ -52,3 +52,6 @@ app.*.map.json
 
 # Local visual comparison screenshots
 /flutter_*.png
+order_capture_review.txt
+design/mockups/
+docs/pruebas_persistencia/*.db

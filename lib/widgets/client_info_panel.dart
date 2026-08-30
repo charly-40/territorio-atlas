@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../screens/atlas_sales_screen.dart';
+import '../screens/commercial_order_entry_screen.dart';
 import '../screens/edit_client_screen.dart';
 import '../screens/insights_page.dart';
+import '../screens/no_sale_visit_screen.dart';
 import '../models/visit_context.dart';
-import '../screens/recommendations_page.dart';
 
 class ClientInfoPanel extends StatelessWidget {
   final Map<String, dynamic>? client;
@@ -161,9 +161,8 @@ class ClientInfoPanel extends StatelessWidget {
                           context,
 
                           MaterialPageRoute(
-                            builder: (_) => RecommendationsPage(
-                              customerId: client!['id'] as int,
-
+                            builder: (_) => CommercialOrderEntryScreen(
+                              client: Map<String, dynamic>.from(client!),
                               contextData: contextData,
                             ),
                           ),
@@ -177,20 +176,14 @@ class ClientInfoPanel extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  icon: const Icon(Icons.storefront_outlined),
-                  label: const Text('Atlas Sales (prueba)'),
+                  icon: const Icon(Icons.block),
+                  label: const Text('Sin pedido'),
                   onPressed: () async {
-                    final customerId = client!['id'] as int?;
-
-                    if (customerId == null) {
-                      return;
-                    }
-
                     await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => AtlasSalesScreen(
-                          customerId: customerId,
+                        builder: (_) => NoSaleVisitScreen(
+                          client: Map<String, dynamic>.from(client!),
                           contextData: contextData,
                         ),
                       ),
