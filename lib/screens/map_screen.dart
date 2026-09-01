@@ -75,6 +75,12 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
     await _controller.loadSessions();
     if (!mounted) return;
+    if (widget.focusLat == null || widget.focusLng == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.centerOnLoadedClientsIfNoGps();
+      });
+    }
     await _controller.initLocation();
   }
 
@@ -119,7 +125,8 @@ class _MapScreenState extends State<MapScreen> {
           licenseService: widget.licenseService,
           followMode: true,
           frequency: frequency,
-          route: OperationContextService.activeRoute ?? _controller.selectedRoute,
+          route:
+              OperationContextService.activeRoute ?? _controller.selectedRoute,
         ),
       ),
     );
@@ -157,8 +164,10 @@ class _MapScreenState extends State<MapScreen> {
             selectedGuideSessions: _controller.selectedGuideSessions,
             hasRoutes: _controller.hasRoutes,
             hasGuideSessions: _controller.hasGuideSessions,
-            onRouteSelectionRequested: () => _controller.requestRouteSelection(context),
-            onGuideSessionsSelectionRequested: () => _controller.requestGuideSessionsSelection(context),
+            onRouteSelectionRequested: () =>
+                _controller.requestRouteSelection(context),
+            onGuideSessionsSelectionRequested: () =>
+                _controller.requestGuideSessionsSelection(context),
             onSwitchModeRequested: () async {
               if (_controller.followMode) {
                 await _switchToEditMode(context);
@@ -201,7 +210,10 @@ class _MapScreenState extends State<MapScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -319,9 +331,7 @@ class _MapScreenState extends State<MapScreen> {
                   },
                 ),
               if (_controller.moveClientMode)
-                MapMoveModeBanner(
-                  onCancel: _controller.stopMoveClient,
-                ),
+                MapMoveModeBanner(onCancel: _controller.stopMoveClient),
             ],
           ),
         );

@@ -66,6 +66,10 @@ class _FollowOperationScreenState extends State<FollowOperationScreen> {
       await _controller.interactor.loadGuideSessions(widget.guideSessionIds);
       if (!mounted) return;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.centerOnLoadedClientsIfNoGps();
+    });
     await _controller.initLocation();
   }
 
@@ -168,9 +172,7 @@ class _FollowOperationScreenState extends State<FollowOperationScreen> {
                 },
               ),
               if (_controller.moveClientMode)
-                MapMoveModeBanner(
-                  onCancel: _controller.stopMoveClient,
-                ),
+                MapMoveModeBanner(onCancel: _controller.stopMoveClient),
             ],
           ),
         );

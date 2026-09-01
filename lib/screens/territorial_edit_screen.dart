@@ -61,6 +61,12 @@ class _TerritorialEditScreenState extends State<TerritorialEditScreen> {
     if (!mounted) return;
     await _controller.loadSessions();
     if (!mounted) return;
+    if (widget.focusLat == null || widget.focusLng == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.centerOnLoadedClientsIfNoGps();
+      });
+    }
     await _controller.initLocation();
   }
 
@@ -126,7 +132,9 @@ class _TerritorialEditScreenState extends State<TerritorialEditScreen> {
                 const Text('Edicion territorial'),
                 Text(
                   _controller.isTracking
-                      ? (_controller.isPaused ? 'Recorrido pausado' : 'Grabando recorrido')
+                      ? (_controller.isPaused
+                            ? 'Recorrido pausado'
+                            : 'Grabando recorrido')
                       : 'Construccion y correccion',
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
@@ -201,9 +209,7 @@ class _TerritorialEditScreenState extends State<TerritorialEditScreen> {
                 ],
               ),
               if (_controller.moveClientMode)
-                MapMoveModeBanner(
-                  onCancel: _controller.stopMoveClient,
-                ),
+                MapMoveModeBanner(onCancel: _controller.stopMoveClient),
             ],
           ),
         );

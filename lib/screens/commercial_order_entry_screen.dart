@@ -35,6 +35,18 @@ class CommercialOrderEntryScreen extends StatefulWidget {
 
 class _CommercialOrderEntryScreenState
     extends State<CommercialOrderEntryScreen> {
+  static const Color _orderBackground = Color(0xFF0D1117);
+  static const Color _orderSurface = Color(0xFF161B22);
+  static const Color _orderField = Color(0xFF0F1623);
+  static const Color _orderInk = Color(0xFFE6EDF3);
+  static const Color _orderMuted = Color(0xFF9DA7B3);
+  static const Color _orderBorder = Color(0xFF30363D);
+  static const Color _orderAccent = Color(0xFF58A6FF);
+  static const Color _orderBadgeSurface = Color(0xFF1F2A3A);
+  static const Color _orderWarningSurface = Color(0xFF3A2A12);
+  static const Color _orderWarningInk = Color(0xFFFFD78A);
+  static const Color _orderError = Color(0xFFFF7B72);
+
   static const _storageRootCandidates = [
     '/storage/emulated/0/Froid',
     '/storage/emulated/0/froid',
@@ -53,7 +65,6 @@ class _CommercialOrderEntryScreenState
   String? _selectedProductFilterValue;
   _ProductFilterKind _selectedProductFilterKind = _ProductFilterKind.all;
   _QuantityMode _selectedQuantityMode = _QuantityMode.oneUnit;
-  bool _numericKeyboard = true;
   String _selectedComboFolio = '';
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _captureCodeController = TextEditingController();
@@ -519,52 +530,142 @@ class _CommercialOrderEntryScreenState
         snapshot != null &&
         _controller == null &&
         snapshot.existingOrders.isNotEmpty;
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('PEDIDO'),
-          bottom: shouldChooseOrder
-              ? null
-              : const TabBar(
-                  tabs: [
-                    Tab(text: 'PRODUCTOS'),
-                    Tab(text: 'CAPTURA'),
-                    Tab(text: 'DETALLE'),
-                  ],
-                ),
+    return Theme(
+      data: _orderTheme(context),
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('PEDIDO'),
+            bottom: shouldChooseOrder
+                ? null
+                : const TabBar(
+                    tabs: [
+                      Tab(text: 'PRODUCTOS'),
+                      Tab(text: 'CAPTURA'),
+                      Tab(text: 'DETALLE'),
+                    ],
+                  ),
+          ),
+          body: SafeArea(
+            child: _loading && snapshot == null
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                    children: [
+                      if (_loading) const LinearProgressIndicator(),
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          child: _errorCard(_error!),
+                        ),
+                      if (snapshot != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          child: _orderHeader(snapshot),
+                        ),
+                      if (snapshot != null)
+                        Expanded(
+                          child: shouldChooseOrder
+                              ? _buildExistingOrderChoice(snapshot)
+                              : TabBarView(
+                                  children: [
+                                    _buildProductsTab(snapshot),
+                                    _buildCaptureTab(snapshot),
+                                    _buildDetailTab(snapshot),
+                                  ],
+                                ),
+                        ),
+                    ],
+                  ),
+          ),
         ),
-        body: SafeArea(
-          child: _loading && snapshot == null
-              ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  children: [
-                    if (_loading) const LinearProgressIndicator(),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        child: _errorCard(_error!),
-                      ),
-                    if (snapshot != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: _orderHeader(snapshot),
-                      ),
-                    if (snapshot != null)
-                      Expanded(
-                        child: shouldChooseOrder
-                            ? _buildExistingOrderChoice(snapshot)
-                            : TabBarView(
-                                children: [
-                                  _buildProductsTab(snapshot),
-                                  _buildCaptureTab(snapshot),
-                                  _buildDetailTab(snapshot),
-                                ],
-                              ),
-                      ),
-                  ],
-                ),
+      ),
+    );
+  }
+
+  ThemeData _orderTheme(BuildContext context) {
+    final base = Theme.of(context);
+    final textTheme = base.textTheme.apply(
+      bodyColor: _orderInk,
+      displayColor: _orderInk,
+    );
+
+    return base.copyWith(
+      colorScheme: const ColorScheme.dark(
+        primary: _orderAccent,
+        secondary: Color(0xFFFFB86B),
+        surface: _orderSurface,
+        error: _orderError,
+        outline: _orderBorder,
+        onPrimary: Colors.white,
+        onSecondary: Color(0xFF211400),
+        onSurface: _orderInk,
+        onError: Color(0xFF2D0707),
+      ),
+      scaffoldBackgroundColor: _orderBackground,
+      canvasColor: _orderSurface,
+      dividerColor: _orderBorder,
+      iconTheme: const IconThemeData(color: _orderInk),
+      textTheme: textTheme,
+      appBarTheme: const AppBarTheme(
+        centerTitle: false,
+        elevation: 0,
+        backgroundColor: _orderSurface,
+        foregroundColor: _orderInk,
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: _orderInk,
+        unselectedLabelColor: _orderMuted,
+        indicatorColor: _orderAccent,
+      ),
+      cardTheme: const CardThemeData(
+        color: _orderSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 1,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(8)),
+          side: BorderSide(color: _orderBorder),
         ),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: _orderInk,
+        textColor: _orderInk,
+        titleTextStyle: TextStyle(color: _orderInk, fontSize: 16),
+        subtitleTextStyle: TextStyle(color: _orderMuted, fontSize: 14),
+      ),
+      inputDecorationTheme: const InputDecorationThemeData(
+        filled: true,
+        fillColor: _orderField,
+        labelStyle: TextStyle(color: _orderMuted),
+        hintStyle: TextStyle(color: _orderMuted),
+        prefixIconColor: _orderMuted,
+        border: OutlineInputBorder(),
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: _orderBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: _orderAccent, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: _orderAccent,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: _orderBorder,
+          disabledForegroundColor: _orderMuted,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _orderAccent,
+          disabledForegroundColor: _orderMuted,
+          side: const BorderSide(color: _orderAccent),
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: _orderSurface,
+        contentTextStyle: TextStyle(color: _orderInk),
+        actionTextColor: _orderAccent,
       ),
     );
   }
@@ -651,11 +752,11 @@ class _CommercialOrderEntryScreenState
 
   Widget _errorCard(String error) {
     return Card(
-      color: Colors.orange.shade50,
+      color: _orderWarningSurface,
       child: ListTile(
-        leading: const Icon(Icons.error_outline),
+        leading: const Icon(Icons.error_outline, color: _orderWarningInk),
         title: const Text('No se pudo continuar'),
-        subtitle: Text(error),
+        subtitle: Text(error, style: const TextStyle(color: _orderWarningInk)),
       ),
     );
   }
@@ -760,9 +861,7 @@ class _CommercialOrderEntryScreenState
                       child: TextField(
                         focusNode: _captureCodeFocus,
                         controller: _captureCodeController,
-                        keyboardType: _numericKeyboard
-                            ? TextInputType.number
-                            : TextInputType.text,
+                        keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                           border: OutlineInputBorder(),
                           hintText: '',
@@ -869,21 +968,6 @@ class _CommercialOrderEntryScreenState
                           });
                         },
                 ),
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  value: _numericKeyboard,
-                  onChanged: (value) {
-                    setState(() {
-                      _numericKeyboard = value ?? true;
-                    });
-                  },
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Teclado numérico'),
-                  subtitle: const Text(
-                    'Activa solo el teclado numérico para captura rápida.',
-                  ),
-                ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _loading ? null : () => _commitCapture(snapshot),
@@ -979,7 +1063,7 @@ class _CommercialOrderEntryScreenState
           ...calculated.validationMessages.map(
             (message) => Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(message, style: const TextStyle(color: Colors.red)),
+              child: Text(message, style: const TextStyle(color: _orderError)),
             ),
           ),
         ],
@@ -1222,7 +1306,7 @@ class _CommercialOrderEntryScreenState
                     line == null
                         ? '0 CAJ - 0 PZA'
                         : '${_formatQuantity(line.unitQuantity)} CAJ - ${line.pieceQuantity} PZA',
-                    style: const TextStyle(color: Color(0xFF1F4C9B)),
+                    style: const TextStyle(color: _orderAccent),
                   ),
                 ],
               ),
@@ -1353,12 +1437,12 @@ class _CommercialOrderEntryScreenState
   Widget _inlineBadge(String text) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFE8EEF9),
+        color: _orderBadgeSurface,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Text(text),
+        child: Text(text, style: const TextStyle(color: _orderInk)),
       ),
     );
   }

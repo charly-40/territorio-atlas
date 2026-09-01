@@ -88,6 +88,54 @@ class MapScreenController extends ChangeNotifier {
         });
   }
 
+  bool centerOnLoadedClientsIfNoGps() {
+    if (logic.currentPosition != null || _focusClientId != null) return false;
+
+    final points = _validClientPoints();
+    if (points.isEmpty) return false;
+
+    if (points.length == 1) {
+      mapController.move(points.first, 16);
+      return true;
+    }
+
+    mapController.fitCamera(
+      CameraFit.bounds(
+        bounds: LatLngBounds.fromPoints(points),
+        padding: const EdgeInsets.all(48),
+        maxZoom: 16,
+      ),
+    );
+    return true;
+  }
+
+  List<LatLng> _validClientPoints() {
+    final points = <LatLng>[];
+
+    for (final client in logic.clients) {
+      final lat = _asDouble(client['lat']);
+      final lng = _asDouble(client['lng']);
+      if (!_isValidCoordinate(lat, lng)) continue;
+
+      points.add(LatLng(lat!, lng!));
+    }
+
+    return points;
+  }
+
+  double? _asDouble(Object? value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
+  }
+
+  bool _isValidCoordinate(double? lat, double? lng) {
+    if (lat == null || lng == null) return false;
+    if (!lat.isFinite || !lng.isFinite) return false;
+    if (lat == 0 && lng == 0) return false;
+    return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }
+
   Future<void> loadSessions() async {
     final sessions = await interactor.getSessions();
     viewState.setAvailableSessions(sessions);
