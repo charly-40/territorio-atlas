@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import '../dao/client_dao.dart';
 import '../services/client_service.dart';
+import '../services/ta_client_observation_service.dart';
 
 class EditClientController extends ChangeNotifier {
+  final TaClientObservationService _taObservationService;
+
+  EditClientController({TaClientObservationService? taObservationService})
+    : _taObservationService =
+          taObservationService ?? TaClientObservationService();
+
   bool loading = true;
   int? frequency;
   int routeOrder = 0;
@@ -10,6 +17,7 @@ class EditClientController extends ChangeNotifier {
   bool display = false;
   bool cooler = false;
   bool tables = false;
+  String? externalBranchId;
 
   Future<Map<String, dynamic>?> loadClient(int clientId) async {
     final data = await ClientDao().getClientById(clientId);
@@ -25,6 +33,7 @@ class EditClientController extends ChangeNotifier {
     display = data['has_display'] == 1;
     cooler = data['has_cooler'] == 1;
     tables = data['has_tables'] == 1;
+    externalBranchId = data['external_branch_id']?.toString();
 
     loading = false;
     notifyListeners();
@@ -67,8 +76,12 @@ class EditClientController extends ChangeNotifier {
         'has_tables': tables ? 1 : 0,
         'route_order': routeOrder,
         'external_id': externalId.trim().isEmpty ? null : externalId.trim(),
-        'observations': observations,
       });
+      await _taObservationService.saveObservation(
+        externalId: externalId,
+        externalBranchId: externalBranchId,
+        observation: observations,
+      );
       return true;
     } catch (error) {
       debugPrint('EditClientController.saveClient error: $error');

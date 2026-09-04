@@ -1,17 +1,29 @@
 package com.example.tracker_osm
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 class MainActivity : FlutterActivity() {
     private val updateChannel = "tracker_osm/app_update"
+    private val orderPrintChannel = "tracker_osm/order_print"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -29,6 +41,18 @@ class MainActivity : FlutterActivity() {
                     "openInstallPermissionSettings" -> {
                         openInstallPermissionSettings()
                         result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, orderPrintChannel)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "printPdf" -> {
+                        val path = call.argument<String>("path")
+                        val jobName = call.argument<String>("jobName")
+                        result.success(printPdf(path, jobName))
                     }
                     else -> result.notImplemented()
                 }
@@ -93,7 +117,84 @@ class MainActivity : FlutterActivity() {
         startActivity(intent)
     }
 
+    private fun printPdf(path: String?, jobName: String?): Map<String, String> {
+        if (path.isNullOrBlank()) {
+            return failure("Ruta PDF vacia.")
+        }
+
+        val pdfFile = File(path)
+        if (!pdfFile.exists()) {
+            return failure("PDF no encontrado.")
+        }
+
+        return try {
+            val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
+            val mediaSize = PrintAttributes.MediaSize("TA_THERMAL_80MM", "80 mm", 3150, 11000)
+            val attributes = PrintAttributes.Builder()
+                .setMediaSize(mediaSize)
+                .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
+                .build()
+            printManager.print(
+                jobName?.takeIf { it.isNotBlank() } ?: "Ticket pedido",
+                PdfDocumentAdapter(pdfFile),
+                attributes
+            )
+            mapOf("status" to "launched", "message" to "Impresion iniciada.")
+        } catch (error: Exception) {
+            failure(error.message ?: "No se pudo iniciar la impresion.")
+        }
+    }
+
     private fun failure(message: String): Map<String, String> {
         return mapOf("status" to "failed", "message" to message)
+    }
+
+    private class PdfDocumentAdapter(private val file: File) : PrintDocumentAdapter() {
+        override fun onLayout(
+            oldAttributes: PrintAttributes?,
+            newAttributes: PrintAttributes?,
+            cancellationSignal: CancellationSignal?,
+            callback: LayoutResultCallback?,
+            extras: Bundle?
+        ) {
+            if (cancellationSignal?.isCanceled == true) {
+                callback?.onLayoutCancelled()
+                return
+            }
+
+            val info = PrintDocumentInfo.Builder(file.name)
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
+                .build()
+            callback?.onLayoutFinished(info, true)
+        }
+
+        override fun onWrite(
+            pages: Array<out PageRange>?,
+            destination: ParcelFileDescriptor?,
+            cancellationSignal: CancellationSignal?,
+            callback: WriteResultCallback?
+        ) {
+            if (cancellationSignal?.isCanceled == true) {
+                callback?.onWriteCancelled()
+                return
+            }
+
+            if (destination == null) {
+                callback?.onWriteFailed("Destino de impresion no disponible.")
+                return
+            }
+
+            try {
+                FileInputStream(file).use { input ->
+                    FileOutputStream(destination.fileDescriptor).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+            } catch (error: Exception) {
+                callback?.onWriteFailed(error.message ?: "No se pudo escribir el PDF.")
+            }
+        }
     }
 }

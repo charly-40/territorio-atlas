@@ -10,12 +10,14 @@ import '../services/commercial_database_validator.dart';
 import '../services/commercial_read_only_connection.dart';
 import '../services/combo_engine.dart';
 import '../services/existing_order_loader.dart';
+import '../services/order_delivery_observation_service.dart';
 import '../services/operation_context_service.dart';
 import '../services/operational_date_resolver.dart';
 import '../services/order_persistence_gateway.dart';
 import '../services/price_engine.dart';
 import '../services/product_availability_resolver.dart';
 import '../services/product_code_normalizer.dart';
+import 'order_ticket_screen.dart';
 
 class CommercialOrderEntryScreen extends StatefulWidget {
   final Map<String, dynamic> client;
@@ -310,6 +312,11 @@ class _CommercialOrderEntryScreenState
       final draftOpenedAt = existingOrder?.openedAt ?? openedAt;
       final draftOperationDate = existingOrder?.operationDate ?? operationDate;
       final draftDeliveryDate = existingOrder?.deliveryDate ?? openedAt;
+      final deliveryObservation = existingOrder == null
+          ? ''
+          : await OrderDeliveryObservationService().getObservation(
+              existingOrder.identity,
+            );
 
       final controller = OrderCaptureController(
         visitContext: widget.contextData,
@@ -338,6 +345,7 @@ class _CommercialOrderEntryScreenState
         ),
       );
       await controller.recalculate();
+      _observationsController.text = deliveryObservation;
 
       _connection = connection;
       connection = null;
@@ -1051,7 +1059,7 @@ class _CommercialOrderEntryScreenState
                   maxLines: 4,
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
-                    hintText: 'Observaciones del pedido',
+                    hintText: 'Observacion de entrega',
                   ),
                 ),
               ],
@@ -1103,8 +1111,12 @@ class _CommercialOrderEntryScreenState
       _error = null;
     });
     try {
-      final result = await _controller!.save();
+      final deliveryObservation = _observationsController.text;
+      final result = await _controller!.save(
+        deliveryObservation: deliveryObservation,
+      );
       if (!mounted) return;
+      final savedOrder = _controller?.calculatedOrder;
       final wasEditing =
           _controller?.draft.header.isEditingPersistedOrder ?? false;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1114,7 +1126,21 @@ class _CommercialOrderEntryScreenState
           ),
         ),
       );
-      setState(() {});
+      setState(() {
+        _loading = false;
+      });
+      if (savedOrder != null) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => OrderTicketScreen(
+              reference: result.reference,
+              order: savedOrder,
+              client: widget.client,
+              deliveryObservation: deliveryObservation.trim(),
+            ),
+          ),
+        );
+      }
     } catch (error) {
       _error = 'No se pudo guardar: $error';
     } finally {

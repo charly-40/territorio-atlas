@@ -4,9 +4,11 @@ import '../services/client_service.dart';
 import '../dao/client_dao.dart';
 import '../db/database_helper.dart';
 import '../services/operation_context_service.dart';
+import '../services/ta_client_observation_service.dart';
 
 class AddClientController extends ChangeNotifier {
   final ClientService _clientService;
+  final TaClientObservationService _taObservationService;
 
   bool saving = false;
   bool manualRoute = false;
@@ -19,8 +21,12 @@ class AddClientController extends ChangeNotifier {
 
   List<Map<String, dynamic>> routes = [];
 
-  AddClientController({ClientService? clientService})
-    : _clientService = clientService ?? ClientService();
+  AddClientController({
+    ClientService? clientService,
+    TaClientObservationService? taObservationService,
+  }) : _clientService = clientService ?? ClientService(),
+       _taObservationService =
+           taObservationService ?? TaClientObservationService();
 
   Future<int> _getNextRouteOrder(int? route, int? frequency) async {
     final clients = route != null && frequency != null
@@ -128,6 +134,7 @@ class AddClientController extends ChangeNotifier {
           frequency ?? OperationContextService.activeFrequency;
       final nextOrder = await _getNextRouteOrder(routeValue, frequencyValue);
 
+      final normalizedExternalId = externalId.trim();
       await _clientService.insertClient({
         'business_name': businessName,
         'client_name': clientName,
@@ -147,11 +154,17 @@ class AddClientController extends ChangeNotifier {
         'has_cooler': cooler ? 1 : 0,
         'has_tables': tables ? 1 : 0,
         'route_order': nextOrder,
-        'external_id': externalId.trim().isEmpty ? null : externalId.trim(),
+        'external_id': normalizedExternalId.isEmpty
+            ? null
+            : normalizedExternalId,
         'lat': position.latitude,
         'lng': position.longitude,
-        'observations': observations,
       });
+      await _taObservationService.saveObservation(
+        externalId: normalizedExternalId,
+        externalBranchId: null,
+        observation: observations,
+      );
 
       return true;
     } catch (error) {

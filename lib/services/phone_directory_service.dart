@@ -78,8 +78,8 @@ class PhoneDirectoryEntry {
   }
 
   bool get hasPhoneConflict {
-    final directoryPhone = phone.trim();
-    final currentClientPhone = clientPhone.trim();
+    final directoryPhone = _normalizePhoneValue(phone);
+    final currentClientPhone = _normalizePhoneValue(clientPhone);
     return directoryPhone.isNotEmpty &&
         currentClientPhone.isNotEmpty &&
         directoryPhone != currentClientPhone;
@@ -745,7 +745,7 @@ class PhoneDirectoryService {
   }
 
   String _normalizePhone(Object? value) {
-    return value?.toString().trim() ?? '';
+    return _normalizePhoneValue(value);
   }
 
   int _asInt(Object? value) {
@@ -786,4 +786,9 @@ class PhoneDirectoryService {
     final now = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
     return 'directorio_telefonico_$now.$extension';
   }
+}
+
+String _normalizePhoneValue(Object? value) {
+  final text = value?.toString().trim() ?? '';
+  return text == '0' ? '' : text;
 }

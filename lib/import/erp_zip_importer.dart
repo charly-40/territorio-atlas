@@ -90,6 +90,7 @@ class ErpZipImporter {
         0;
 
     final clientColumns = await _tableColumns(db, 'CTE_CLIENTE');
+    final programColumns = await _tableColumns(db, 'CTE_PROGRAMA');
     final phoneColumn = _firstExistingColumn(clientColumns, const [
       'CTECLI_TELEFONO',
       'CTECLI_TEL',
@@ -100,32 +101,56 @@ class ErpZipImporter {
     ]);
     final phoneSelect = phoneColumn == null
         ? "'' AS TELEFONO_ATLAS"
-        : '$phoneColumn AS TELEFONO_ATLAS';
+        : 'CLI.$phoneColumn AS TELEFONO_ATLAS';
+    final canReadVisitStatus = programColumns.containsAll(const {
+      'CTECLI_CODIGO_K',
+      'CTEDIR_CODIGO_K',
+      'CTEPRO_DIA_K',
+      'CTEPRO_TIPO_K',
+      'CTEPRO_VISITADO',
+    });
+    final visitStatusSelect = canReadVisitStatus
+        ? '''
+        CASE
+          WHEN EXISTS (
+            SELECT 1
+            FROM CTE_PROGRAMA PRO
+            WHERE PRO.CTECLI_CODIGO_K = CLI.CTECLI_CODIGO_K
+              AND PRO.CTEDIR_CODIGO_K = CLI.CTEDIR_CODIGO_K
+              AND DATE(PRO.CTEPRO_DIA_K) = DATE(?)
+              AND PRO.CTEPRO_TIPO_K = 0
+              AND CAST(PRO.CTEPRO_VISITADO AS INTEGER) = 1
+          ) THEN 1
+          ELSE 0
+        END AS FROID_VISITADO_TODAY
+        '''
+        : '0 AS FROID_VISITADO_TODAY';
 
     final rows = await db.rawQuery('''
       SELECT
-        CTECLI_CODIGO_K,
-        CTECLI_DENCOMERCIA,
-        CTEDIR_NOMBRE,
-        CTEDIR_APELLPAT,
-        CTEDIR_APELLMAT,
-        CTEDIR_CODIGO_K,
-        CTEDIR_SECUENCIA,
-        CTEDIR_CALLE,
-        CTEDIR_CALLENUMEXT,
-        CTEDIR_CALLEENTRE1,
-        CTEDIR_CALLEENTRE2,
-        CTEDIR_COLONIA,
-        CTEDIR_CP,
-        CTEPFR_CODIGO_K,
-        MAP_X,
-        MAP_Y,
-        CTECLI_OBSERVACIONES,
-        $phoneSelect
-      FROM CTE_CLIENTE
-      WHERE MAP_X IS NOT NULL
-        AND MAP_Y IS NOT NULL
-    ''');
+        CLI.CTECLI_CODIGO_K,
+        CLI.CTECLI_DENCOMERCIA,
+        CLI.CTEDIR_NOMBRE,
+        CLI.CTEDIR_APELLPAT,
+        CLI.CTEDIR_APELLMAT,
+        CLI.CTEDIR_CODIGO_K,
+        CLI.CTEDIR_SECUENCIA,
+        CLI.CTEDIR_CALLE,
+        CLI.CTEDIR_CALLENUMEXT,
+        CLI.CTEDIR_CALLEENTRE1,
+        CLI.CTEDIR_CALLEENTRE2,
+        CLI.CTEDIR_COLONIA,
+        CLI.CTEDIR_CP,
+        CLI.CTEPFR_CODIGO_K,
+        CLI.MAP_X,
+        CLI.MAP_Y,
+        CLI.CTECLI_OBSERVACIONES,
+        $phoneSelect,
+        $visitStatusSelect
+      FROM CTE_CLIENTE CLI
+      WHERE CLI.MAP_X IS NOT NULL
+        AND CLI.MAP_Y IS NOT NULL
+    ''', canReadVisitStatus ? [_todayIsoDate()] : null);
 
     await db.close();
 
@@ -161,10 +186,17 @@ class ErpZipImporter {
         'lat': lat,
         'lng': lng,
         'observations': row['CTECLI_OBSERVACIONES'] ?? '',
+        'source_type': 'froid_client_import',
+        'froid_visitado_today':
+            int.tryParse(row['FROID_VISITADO_TODAY']?.toString() ?? '0') ?? 0,
       });
     }
 
     return resultRows;
+  }
+
+  static String _todayIsoDate() {
+    return DateTime.now().toIso8601String().substring(0, 10);
   }
 
   static Future<Set<String>> _tableColumns(Database db, String table) async {

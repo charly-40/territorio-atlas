@@ -288,6 +288,8 @@ class PortableBackupService {
     if (version >= 9) tables.add('sales_history');
     if (version >= 11) tables.add('daily_sales_cache');
     if (version >= 19) tables.add('phone_directory');
+    if (version >= 20) tables.add('ta_client_observations');
+    if (version >= 21) tables.add('ta_order_delivery_observations');
     return tables;
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:tracker_osm/dao/client_dao.dart';
 import '../db/database_helper.dart';
 import '../db/change_log_repository.dart';
@@ -639,6 +640,7 @@ class ClientService {
     List<Map<String, dynamic>> rows,
   ) async {
     final db = await dbHelper.database;
+    final today = _todayIsoDate();
 
     int inserted = 0;
     int updated = 0;
@@ -646,14 +648,21 @@ class ClientService {
 
     await db.transaction((txn) async {
       final existingRows = await txn.rawQuery('''
-        SELECT id, external_id, external_branch_id
+        SELECT
+          id,
+          external_id,
+          external_branch_id,
+          has_fridge,
+          has_display,
+          has_cooler,
+          has_tables
         FROM clients
         WHERE external_id IS NOT NULL
         AND TRIM(external_id) <> ''
         ORDER BY id ASC
       ''');
 
-      final existingClientIdsByErpIdentity = <String, int>{};
+      final existingClientsByErpIdentity = <String, Map<String, Object?>>{};
       for (final existingRow in existingRows) {
         final externalId = _normalizeExternalId(existingRow['external_id']);
         final externalBranchId = _normalizeExternalBranchId(
@@ -661,9 +670,9 @@ class ClientService {
         );
         final clientId = _asNullableInt(existingRow['id']);
         if (externalId != null && clientId != null) {
-          existingClientIdsByErpIdentity.putIfAbsent(
+          existingClientsByErpIdentity.putIfAbsent(
             _erpIdentityKey(externalId, externalBranchId),
-            () => clientId,
+            () => existingRow,
           );
         }
       }
@@ -677,6 +686,8 @@ class ClientService {
         final lat = _asDouble(row['lat'], double.nan);
         final lng = _asDouble(row['lng'], double.nan);
         final freq = _asInt(row['frequency']);
+        final isFroidClientImport = row['source_type'] == 'froid_client_import';
+        final shouldMarkVisited = _asInt(row['froid_visitado_today']) == 1;
 
         if (externalId == null ||
             freq < 1 ||
@@ -697,13 +708,21 @@ class ClientService {
           ..['frequency'] = freq
           ..['route'] = _asInt(row['route'])
           ..['route_order'] = _asInt(row['route_order']);
+        importRow.remove('source_type');
+        importRow.remove('froid_visitado_today');
 
         final identityKey = _erpIdentityKey(externalId, externalBranchId);
-        final existingClientId = existingClientIdsByErpIdentity[identityKey];
+        final existingClient = existingClientsByErpIdentity[identityKey];
+        final existingClientId = _asNullableInt(existingClient?['id']);
+        late final int clientId;
 
         if (existingClientId != null) {
           if (_normalizePhone(importRow['phone']).isEmpty) {
             importRow.remove('phone');
+          }
+
+          if (isFroidClientImport) {
+            _preserveAtlasOwnedClientResources(importRow, existingClient!);
           }
 
           await txn.update(
@@ -713,11 +732,28 @@ class ClientService {
             whereArgs: [existingClientId],
           );
 
+          clientId = existingClientId;
           updated++;
         } else {
           final insertedId = await txn.insert('clients', importRow);
-          existingClientIdsByErpIdentity[identityKey] = insertedId;
+          existingClientsByErpIdentity[identityKey] = {
+            ...importRow,
+            'id': insertedId,
+          };
+          clientId = insertedId;
           inserted++;
+        }
+
+        if (shouldMarkVisited) {
+          await txn.insert(
+            'daily_route_tracking',
+            {
+              'date': today,
+              'frequency': freq,
+              'client_id': clientId,
+            },
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
         }
       }
     });
@@ -894,5 +930,25 @@ class ClientService {
     if (value is num) return value.toDouble();
     if (value is String) return double.tryParse(value.trim()) ?? fallback;
     return fallback;
+  }
+
+  String _todayIsoDate() {
+    return DateTime.now().toIso8601String().substring(0, 10);
+  }
+
+  void _preserveAtlasOwnedClientResources(
+    Map<String, dynamic> importRow,
+    Map<String, Object?> existingClient,
+  ) {
+    const atlasOwnedFields = [
+      'has_fridge',
+      'has_display',
+      'has_cooler',
+      'has_tables',
+    ];
+
+    for (final field in atlasOwnedFields) {
+      importRow[field] = existingClient[field];
+    }
   }
 }

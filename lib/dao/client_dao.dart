@@ -10,7 +10,7 @@ class ClientDao {
 
   Future<List<Map<String, dynamic>>> getClients() async {
     final db = await _db;
-    return await db.query('clients');
+    return await db.rawQuery(_clientsWithTaObservationsSql());
   }
 
   Future<List<Map<String, dynamic>>> getClientsByOperation({
@@ -19,11 +19,12 @@ class ClientDao {
   }) async {
     final db = await _db;
 
-    return await db.query(
-      'clients',
-      where: 'route = ? AND frequency = ?',
-      whereArgs: [route, frequency],
-      orderBy: 'route_order ASC',
+    return await db.rawQuery(
+      _clientsWithTaObservationsSql(
+        where: 'clients.route = ? AND clients.frequency = ?',
+        orderBy: 'clients.route_order ASC',
+      ),
+      [route, frequency],
     );
   }
 
@@ -61,11 +62,9 @@ class ClientDao {
   Future<Map<String, dynamic>?> getClientById(int id) async {
     final db = await _db;
 
-    final result = await db.query(
-      'clients',
-      where: 'id = ?',
-      whereArgs: [id],
-      limit: 1,
+    final result = await db.rawQuery(
+      _clientsWithTaObservationsSql(where: 'clients.id = ?', limit: 1),
+      [id],
     );
 
     if (result.isNotEmpty) return result.first;
@@ -77,7 +76,10 @@ class ClientDao {
   Future<List<Map<String, dynamic>>> getClientsByRoute(int route) async {
     final db = await _db;
 
-    return await db.query('clients', where: 'route = ?', whereArgs: [route]);
+    return await db.rawQuery(
+      _clientsWithTaObservationsSql(where: 'clients.route = ?'),
+      [route],
+    );
   }
 
   Future<List<Map<String, dynamic>>> getClientsByRouteAndFrequency(
@@ -86,11 +88,12 @@ class ClientDao {
   ) async {
     final db = await _db;
 
-    return await db.query(
-      'clients',
-      where: 'route = ? AND frequency = ?',
-      whereArgs: [route, frequency],
-      orderBy: 'route_order ASC',
+    return await db.rawQuery(
+      _clientsWithTaObservationsSql(
+        where: 'clients.route = ? AND clients.frequency = ?',
+        orderBy: 'clients.route_order ASC',
+      ),
+      [route, frequency],
     );
   }
 
@@ -219,5 +222,34 @@ class ClientDao {
   Future<void> deleteAllClients() async {
     final db = await _db;
     await db.delete('clients');
+  }
+
+  String _clientsWithTaObservationsSql({
+    String? where,
+    String? orderBy,
+    int? limit,
+  }) {
+    final buffer = StringBuffer('''
+      SELECT
+        clients.*,
+        ta_client_observations.observation AS ta_observation
+      FROM clients
+      LEFT JOIN ta_client_observations
+        ON clients.external_id = ta_client_observations.external_id
+       AND IFNULL(NULLIF(TRIM(clients.external_branch_id), ''), '1') =
+           ta_client_observations.external_branch_id
+    ''');
+
+    if (where != null) {
+      buffer.write(' WHERE $where');
+    }
+    if (orderBy != null) {
+      buffer.write(' ORDER BY $orderBy');
+    }
+    if (limit != null) {
+      buffer.write(' LIMIT $limit');
+    }
+
+    return buffer.toString();
   }
 }

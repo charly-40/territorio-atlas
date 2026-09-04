@@ -22,7 +22,7 @@ class ClientInfoPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     if (client == null) return const SizedBox.shrink();
 
-    final observations = (client!['observations'] ?? '').toString();
+    final observations = (client!['ta_observation'] ?? '').toString();
     final phone = (client!['phone'] ?? '').toString().trim();
 
     return Positioned(
@@ -99,7 +99,7 @@ class ClientInfoPanel extends StatelessWidget {
                 const SizedBox(height: 8),
 
                 const Text(
-                  "Observaciones:",
+                  "Observaciones TA:",
                   style: TextStyle(
                     color: Colors.orange,
                     fontWeight: FontWeight.bold,

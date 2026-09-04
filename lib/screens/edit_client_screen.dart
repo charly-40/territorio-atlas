@@ -90,7 +90,7 @@ class _EditClientScreenState extends State<EditClientScreen> {
     _phoneController.text = data['phone'] ?? '';
     _colonyController.text = data['colonia'] ?? '';
     _externalIdController.text = data['external_id'] ?? '';
-    _obsController.text = data['observations'] ?? '';
+    _obsController.text = data['ta_observation'] ?? '';
     _latitude = _asDouble(data['lat']);
     _longitude = _asDouble(data['lng']);
 
@@ -334,7 +334,9 @@ class _EditClientScreenState extends State<EditClientScreen> {
               ),
               TextFormField(
                 controller: _obsController,
-                decoration: const InputDecoration(labelText: 'Observaciones'),
+                decoration: const InputDecoration(
+                  labelText: 'Observaciones TA',
+                ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(

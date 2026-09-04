@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
-  static const int currentSchemaVersion = 19;
+  static const int currentSchemaVersion = 21;
   static const List<String> currentCriticalTables = [
     'clients',
     'sessions',
@@ -16,6 +16,8 @@ class DatabaseHelper {
     'sales_history',
     'daily_sales_cache',
     'phone_directory',
+    'ta_client_observations',
+    'ta_order_delivery_observations',
   ];
   static Database? _database;
 
@@ -133,6 +135,8 @@ class DatabaseHelper {
     ''');
 
     await _createPhoneDirectoryTable(db);
+    await _createTaClientObservationsTable(db);
+    await _createTaOrderDeliveryObservationsTable(db);
 
     await db.execute('''
       CREATE TABLE change_log (
@@ -503,6 +507,14 @@ class DatabaseHelper {
       await _ensurePhoneDirectorySchema(db);
     }
 
+    if (oldVersion < 20) {
+      await _ensureTaClientObservationsSchema(db);
+    }
+
+    if (oldVersion < 21) {
+      await _ensureTaOrderDeliveryObservationsSchema(db);
+    }
+
     await _ensureCriticalSchema(db);
   }
 
@@ -515,6 +527,8 @@ class DatabaseHelper {
       await _ensureSalesHistorySchema(db);
       await _ensureDailySalesCacheSchema(db);
       await _ensurePhoneDirectorySchema(db);
+      await _ensureTaClientObservationsSchema(db);
+      await _ensureTaOrderDeliveryObservationsSchema(db);
     } catch (e, stack) {
       debugPrint('Database schema repair failed: $e');
       debugPrintStack(stackTrace: stack);
@@ -639,6 +653,75 @@ class DatabaseHelper {
     }
 
     await _createPhoneDirectoryIndexes(db);
+  }
+
+  Future<void> _ensureTaClientObservationsSchema(DatabaseExecutor db) async {
+    final exists = await _tableExists(db, 'ta_client_observations');
+    if (!exists) {
+      await _createTaClientObservationsTable(db);
+      return;
+    }
+
+    final requiredColumns = <String, String>{
+      'external_id': 'TEXT',
+      'external_branch_id': 'TEXT',
+      'observation': 'TEXT',
+      'created_at': 'TEXT',
+      'updated_at': 'TEXT',
+    };
+
+    for (final entry in requiredColumns.entries) {
+      final hasColumn = await _columnExists(
+        db,
+        'ta_client_observations',
+        entry.key,
+      );
+      if (!hasColumn) {
+        await db.execute(
+          'ALTER TABLE ta_client_observations ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
+    }
+
+    await _createTaClientObservationsIndexes(db);
+  }
+
+  Future<void> _ensureTaOrderDeliveryObservationsSchema(
+    DatabaseExecutor db,
+  ) async {
+    final exists = await _tableExists(db, 'ta_order_delivery_observations');
+    if (!exists) {
+      await _createTaOrderDeliveryObservationsTable(db);
+      return;
+    }
+
+    final requiredColumns = <String, String>{
+      'order_series': 'TEXT',
+      'order_folio': 'INTEGER',
+      'visit_folio': 'INTEGER',
+      'external_id': 'TEXT',
+      'external_branch_id': 'TEXT',
+      'route': 'INTEGER',
+      'frequency': 'INTEGER',
+      'observation': 'TEXT',
+      'created_at': 'TEXT',
+      'updated_at': 'TEXT',
+    };
+
+    for (final entry in requiredColumns.entries) {
+      final hasColumn = await _columnExists(
+        db,
+        'ta_order_delivery_observations',
+        entry.key,
+      );
+      if (!hasColumn) {
+        await db.execute(
+          'ALTER TABLE ta_order_delivery_observations ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
+    }
+
+    await _createTaOrderDeliveryObservationsIndexes(db);
   }
 
   Future<void> _ensureSalesHistorySchema(DatabaseExecutor db) async {
@@ -818,6 +901,66 @@ class DatabaseHelper {
     await db.execute('''
       CREATE UNIQUE INDEX IF NOT EXISTS idx_phone_directory_erp_identity
       ON phone_directory(external_id, external_branch_id)
+    ''');
+  }
+
+  Future<void> _createTaClientObservationsTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ta_client_observations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        external_id TEXT NOT NULL,
+        external_branch_id TEXT NOT NULL,
+        observation TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(external_id, external_branch_id)
+      )
+    ''');
+
+    await _createTaClientObservationsIndexes(db);
+  }
+
+  Future<void> _createTaClientObservationsIndexes(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_ta_client_observations_erp_identity
+      ON ta_client_observations(external_id, external_branch_id)
+    ''');
+  }
+
+  Future<void> _createTaOrderDeliveryObservationsTable(
+    DatabaseExecutor db,
+  ) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ta_order_delivery_observations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_series TEXT NOT NULL,
+        order_folio INTEGER NOT NULL,
+        visit_folio INTEGER NOT NULL,
+        external_id TEXT NOT NULL,
+        external_branch_id TEXT NOT NULL,
+        route INTEGER,
+        frequency INTEGER,
+        observation TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(order_series, order_folio, visit_folio)
+      )
+    ''');
+
+    await _createTaOrderDeliveryObservationsIndexes(db);
+  }
+
+  Future<void> _createTaOrderDeliveryObservationsIndexes(
+    DatabaseExecutor db,
+  ) async {
+    await db.execute('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_ta_order_delivery_observations_order
+      ON ta_order_delivery_observations(order_series, order_folio, visit_folio)
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_ta_order_delivery_observations_client
+      ON ta_order_delivery_observations(external_id, external_branch_id)
     ''');
   }
 

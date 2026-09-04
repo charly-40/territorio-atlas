@@ -3,6 +3,7 @@ import '../models/visit_context.dart';
 import '../services/commercial_context_resolver.dart';
 import '../services/commercial_data_access.dart';
 import '../services/commercial_evaluator.dart';
+import '../services/order_delivery_observation_service.dart';
 import '../services/order_persistence_gateway.dart';
 import '../services/product_availability_resolver.dart';
 import '../services/product_code_normalizer.dart';
@@ -20,6 +21,7 @@ class OrderCaptureController {
   final CommercialContext commercialContext;
   final CommercialDataReader dataAccess;
   final OrderPersistenceGateway persistenceGateway;
+  final OrderDeliveryObservationService deliveryObservationService;
   final VisitRegistrationService visitRegistrationService;
   final ProductCodeNormalizer productCodeNormalizer;
   OrderDraft _draft;
@@ -33,9 +35,12 @@ class OrderCaptureController {
     required this.dataAccess,
     required this.persistenceGateway,
     required OrderDraft draft,
+    OrderDeliveryObservationService? deliveryObservationService,
     VisitRegistrationService? visitRegistrationService,
     ProductCodeNormalizer productCodeNormalizer = const ProductCodeNormalizer(),
   }) : _draft = draft,
+       deliveryObservationService =
+           deliveryObservationService ?? OrderDeliveryObservationService(),
        visitRegistrationService =
            visitRegistrationService ?? VisitRegistrationService(),
        productCodeNormalizer = productCodeNormalizer;
@@ -152,7 +157,7 @@ class OrderCaptureController {
     await recalculate();
   }
 
-  Future<OrderCaptureSaveResult> save() async {
+  Future<OrderCaptureSaveResult> save({String deliveryObservation = ''}) async {
     if (_persistenceState == PersistenceState.saved) {
       throw const OrderPersistenceException('El pedido ya fue registrado.');
     }
@@ -173,6 +178,14 @@ class OrderCaptureController {
         );
       }
       final reference = await persistenceGateway.save(calculated);
+      await deliveryObservationService.saveObservation(
+        reference: reference,
+        clientCode: _draft.header.clientCode,
+        addressCode: _draft.header.addressCode,
+        route: _draft.header.route,
+        frequency: _draft.header.frequency,
+        observation: deliveryObservation,
+      );
       _persistenceState = PersistenceState.saved;
       try {
         await _markAtlasVisit();

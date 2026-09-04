@@ -309,7 +309,9 @@ class _AddClientScreenState extends State<AddClientScreen> {
               ),
               TextFormField(
                 controller: _obsController,
-                decoration: const InputDecoration(labelText: 'Observaciones'),
+                decoration: const InputDecoration(
+                  labelText: 'Observaciones TA',
+                ),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
