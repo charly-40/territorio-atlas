@@ -164,6 +164,7 @@ class ComboEngine {
           effectiveUnitPrice: entry.value.effectiveUnitPrice,
           comboTimes: cycleResult.comboTimes,
           appliedPieces: entry.value.appliedPieces,
+          configuredUnitQuantity: entry.value.configuredUnitQuantity,
         );
       }
     }
@@ -330,6 +331,8 @@ class ComboEngine {
     };
     final appliedPiecesByLine = <OrderDraftLine, num>{};
     final priceByLine = <OrderDraftLine, num>{};
+    final configuredUnitQuantityByLine = <OrderDraftLine, num>{};
+    final unusableConfiguredUnitQuantityLines = <OrderDraftLine>{};
     var comboTimes = 0;
 
     while (true) {
@@ -338,6 +341,8 @@ class ComboEngine {
       );
       final cycleAppliedPiecesByLine = <OrderDraftLine, num>{};
       final cyclePriceByLine = <OrderDraftLine, num>{};
+      final cycleConfiguredUnitQuantityByLine = <OrderDraftLine, num>{};
+      final cycleUnusableConfiguredUnitQuantityLines = <OrderDraftLine>{};
       var cycleCanApply = true;
 
       for (final row in comboRows) {
@@ -357,6 +362,8 @@ class ComboEngine {
             message: 'Folio de combo $folio no tiene VTADCD_PRECIO valido.',
           );
         }
+
+        final configuredUnitQuantity = _configuredUnitQuantity(row);
 
         final matchedLines = folioLines
             .where(
@@ -378,6 +385,18 @@ class ComboEngine {
           availableAfterCycle[line] = available - consumed;
           cycleAppliedPiecesByLine[line] =
               (cycleAppliedPiecesByLine[line] ?? 0) + consumed;
+          if (!cycleUnusableConfiguredUnitQuantityLines.contains(line)) {
+            final currentQuantity = cycleConfiguredUnitQuantityByLine[line];
+            if (configuredUnitQuantity == null ||
+                (currentQuantity != null &&
+                    currentQuantity != configuredUnitQuantity)) {
+              cycleConfiguredUnitQuantityByLine.remove(line);
+              cycleUnusableConfiguredUnitQuantityLines.add(line);
+            } else {
+              cycleConfiguredUnitQuantityByLine[line] =
+                  configuredUnitQuantity;
+            }
+          }
           final previousPrice = cyclePriceByLine[line];
           if (previousPrice != null && previousPrice != effectivePrice) {
             return _ComboCycleResult.invalid(
@@ -409,6 +428,20 @@ class ComboEngine {
       }
       for (final entry in cyclePriceByLine.entries) {
         priceByLine.putIfAbsent(entry.key, () => entry.value);
+      }
+      for (final line in cycleAppliedPiecesByLine.keys) {
+        if (unusableConfiguredUnitQuantityLines.contains(line)) continue;
+
+        final cycleQuantity = cycleConfiguredUnitQuantityByLine[line];
+        if (cycleUnusableConfiguredUnitQuantityLines.contains(line) ||
+            cycleQuantity == null ||
+            (configuredUnitQuantityByLine[line] != null &&
+                configuredUnitQuantityByLine[line] != cycleQuantity)) {
+          configuredUnitQuantityByLine.remove(line);
+          unusableConfiguredUnitQuantityLines.add(line);
+        } else {
+          configuredUnitQuantityByLine[line] = cycleQuantity;
+        }
       }
     }
 
@@ -445,6 +478,11 @@ class ComboEngine {
       applications[line] = _PendingComboApplication(
         effectiveUnitPrice: effectivePrice,
         appliedPieces: appliedPiecesByLine[line] ?? 0,
+        configuredUnitQuantity: unusableConfiguredUnitQuantityLines.contains(
+          line,
+        )
+            ? null
+            : configuredUnitQuantityByLine[line],
       );
     }
 
@@ -556,6 +594,12 @@ class ComboEngine {
     final pieces = _number(row['VTADCD_CANTIDADPZA']) ?? 0;
     final baseUnit = _number(row['VTADCD_UNDBASE']) ?? 1;
     return (quantity * baseUnit) + pieces;
+  }
+
+  num? _configuredUnitQuantity(Map<String, Object?> row) {
+    final quantity = _number(row['VTADCD_CANTIDAD']);
+    if (quantity == null || !quantity.isFinite || quantity <= 0) return null;
+    return quantity;
   }
 
   num _capturedPieces(OrderDraftLine line) {
@@ -685,9 +729,11 @@ class _ComboCycleResult {
 class _PendingComboApplication {
   final num effectiveUnitPrice;
   final num appliedPieces;
+  final num? configuredUnitQuantity;
 
   const _PendingComboApplication({
     required this.effectiveUnitPrice,
     required this.appliedPieces,
+    required this.configuredUnitQuantity,
   });
 }

@@ -110,6 +110,8 @@ class CommercialEvaluator {
           netTotal: grossTotal,
           comboFolio: comboApplication?.folio,
           comboTimes: comboApplication?.comboTimes ?? 0,
+          comboConfiguredUnitQuantity:
+              comboApplication?.configuredUnitQuantity,
           saleType: 'V',
         ),
       );
@@ -128,6 +130,7 @@ class CommercialEvaluator {
             netTotal: line.netTotal,
             comboFolio: line.comboFolio,
             comboTimes: line.comboTimes,
+            comboConfiguredUnitQuantity: line.comboConfiguredUnitQuantity,
             saleType: line.saleType,
           ),
         )

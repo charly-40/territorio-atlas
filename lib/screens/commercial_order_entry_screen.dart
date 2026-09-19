@@ -13,6 +13,7 @@ import '../services/existing_order_loader.dart';
 import '../services/order_delivery_observation_service.dart';
 import '../services/operation_context_service.dart';
 import '../services/operational_date_resolver.dart';
+import '../services/order_ticket_data_service.dart';
 import '../services/order_persistence_gateway.dart';
 import '../services/price_engine.dart';
 import '../services/product_availability_resolver.dart';
@@ -1110,13 +1111,24 @@ class _CommercialOrderEntryScreenState
       _loading = true;
       _error = null;
     });
+    OrderCaptureSaveResult? result;
     try {
       final deliveryObservation = _observationsController.text;
-      final result = await _controller!.save(
+      result = await _controller!.save(
         deliveryObservation: deliveryObservation,
       );
       if (!mounted) return;
       final savedOrder = _controller?.calculatedOrder;
+      final databasePath = _snapshot?.databasePath;
+      final ticket = savedOrder == null || databasePath == null
+          ? null
+          : await const OrderTicketDataService().load(
+              databasePath: databasePath,
+              reference: result.reference,
+              calculatedOrder: savedOrder,
+              deliveryObservation: deliveryObservation,
+            );
+      if (!mounted) return;
       final wasEditing =
           _controller?.draft.header.isEditingPersistedOrder ?? false;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1129,20 +1141,22 @@ class _CommercialOrderEntryScreenState
       setState(() {
         _loading = false;
       });
-      if (savedOrder != null) {
+      if (ticket != null) {
         await Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => OrderTicketScreen(
-              reference: result.reference,
-              order: savedOrder,
-              client: widget.client,
-              deliveryObservation: deliveryObservation.trim(),
+              ticket: ticket,
             ),
           ),
         );
       }
     } catch (error) {
-      _error = 'No se pudo guardar: $error';
+      if (result == null) {
+        _error = 'No se pudo guardar: $error';
+      } else {
+        _error =
+            'Pedido ${result.reference.orderSeries}-${result.reference.orderFolio} guardado, pero no se pudo cargar el ticket: $error';
+      }
     } finally {
       if (mounted) {
         setState(() {

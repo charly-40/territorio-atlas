@@ -89,9 +89,11 @@ class OrderPersistenceGateway {
           txn,
           order.draft.header.operationDate,
         );
-        final deliveryDate = _resolveDeliveryDate(
+        final deliveryDate = await _resolveDeliveryDate(
+          txn,
           operationDate,
           order.draft.header.deliveryDate,
+          preserveExistingDate: order.draft.header.persistedOrder != null,
         );
         final existingOrder = order.draft.header.persistedOrder;
         final series =
@@ -265,13 +267,53 @@ class OrderPersistenceGateway {
         fallback;
   }
 
-  DateTime _resolveDeliveryDate(DateTime operationDate, DateTime fallback) {
-    if (DateTime(fallback.year, fallback.month, fallback.day).isAfter(
-      DateTime(operationDate.year, operationDate.month, operationDate.day),
-    )) {
-      return fallback;
+  Future<DateTime> _resolveDeliveryDate(
+    DatabaseExecutor txn,
+    DateTime operationDate,
+    DateTime draftDate, {
+    required bool preserveExistingDate,
+  }) async {
+    final operationDay = DateTime(
+      operationDate.year,
+      operationDate.month,
+      operationDate.day,
+    );
+    if (preserveExistingDate &&
+        DateTime(draftDate.year, draftDate.month, draftDate.day)
+            .isAfter(operationDay)) {
+      return draftDate;
     }
-    return operationDate.add(const Duration(days: 1));
+
+    final parameters = await txn.query(
+      'SYS_PARAMETROS',
+      columns: ['UDNPAR_TPOFECHAPREV'],
+      limit: 1,
+    );
+    if (parameters.isEmpty ||
+        _intValue(parameters.first['UDNPAR_TPOFECHAPREV']) != 1) {
+      throw const OrderPersistenceException(
+        'La fecha de entrega requiere UDNPAR_TPOFECHAPREV = 1.',
+      );
+    }
+
+    // FROID uses the first calendar result without chronological ordering.
+    final rows = await txn.rawQuery('''
+SELECT SYSENT_FECHAENT
+FROM SYS_ENTREGA
+WHERE DATE(SYSENT_FECHAOPE) = ?
+  AND DATE(SYSENT_FECHAENT) > ?
+LIMIT 1
+''', [_dateOnly(operationDay), _dateOnly(operationDay)]);
+    final deliveryDate = rows.isEmpty
+        ? null
+        : OperationalDateResolver.parseDate(rows.first['SYSENT_FECHAENT']);
+    if (deliveryDate == null) {
+      throw OrderPersistenceException(
+        'SYS_ENTREGA no contiene una fecha de entrega valida para '
+        '${_dateOnly(operationDay)}.',
+      );
+    }
+    return deliveryDate;
   }
 
   Future<int> _nextVisitSequence(

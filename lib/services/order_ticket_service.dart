@@ -6,7 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../models/order_capture.dart';
-import 'order_persistence_gateway.dart';
+import '../models/order_ticket.dart';
 
 class OrderTicketService {
   static const MethodChannel _printChannel = MethodChannel(
@@ -14,23 +14,22 @@ class OrderTicketService {
   );
 
   Future<File> createTicketPdf({
-    required PersistedOrderReference reference,
-    required CalculatedOrder order,
-    required Map<String, dynamic> client,
-    required String deliveryObservation,
+    required OrderTicketData ticket,
   }) async {
     final directory = await getTemporaryDirectory();
     final file = File(
-      '${directory.path}/ticket_${reference.orderSeries}_${reference.orderFolio}.pdf',
+      '${directory.path}/ticket_${ticket.reference.orderSeries}_${ticket.reference.orderFolio}.pdf',
     );
     final logoBytes = await rootBundle.load('assets/app_icon.png');
     final logo = pw.MemoryImage(logoBytes.buffer.asUint8List());
-    final observation = deliveryObservation.trim();
+    final observation = ticket.deliveryObservation.trim();
     final estimatedObservationLines = observation.isEmpty
         ? 0
         : (observation.length / 38).ceil();
     final pageHeight =
-        430.0 + (order.lines.length * 31.0) + (estimatedObservationLines * 11.0);
+        430.0 +
+        (ticket.order.lines.length * 31.0) +
+        (estimatedObservationLines * 11.0);
     final document = pw.Document();
 
     document.addPage(
@@ -39,10 +38,7 @@ class OrderTicketService {
         margin: const pw.EdgeInsets.fromLTRB(10, 10, 10, 10),
         build: (_) => _ticketBody(
           logo: logo,
-          reference: reference,
-          order: order,
-          client: client,
-          deliveryObservation: observation,
+          ticket: ticket,
         ),
       ),
     );
@@ -72,18 +68,15 @@ class OrderTicketService {
 
   pw.Widget _ticketBody({
     required pw.ImageProvider logo,
-    required PersistedOrderReference reference,
-    required CalculatedOrder order,
-    required Map<String, dynamic> client,
-    required String deliveryObservation,
+    required OrderTicketData ticket,
   }) {
-    final header = order.draft.header;
-    final totals = order.totals;
-    final totalUnits = order.lines.fold<num>(
+    final order = ticket.order;
+    final totals = ticket.order.totals;
+    final totalUnits = ticket.order.lines.fold<num>(
       0,
       (sum, line) => sum + line.draftLine.unitQuantity,
     );
-    final totalPieces = order.lines.fold<int>(
+    final totalPieces = ticket.order.lines.fold<int>(
       0,
       (sum, line) => sum + line.draftLine.pieceQuantity,
     );
@@ -98,17 +91,9 @@ class OrderTicketService {
             pw.SizedBox(width: 7),
             pw.Expanded(
               child: pw.Text(
-                'Territorio\nAtlas',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-              ),
-            ),
-            pw.Expanded(
-              child: pw.Text(
-                'EMBOTELLADORA MEXICANA SA DE CV\n'
-                'RFC: EME800507TB3\n'
-                'EJE ORIENTE PONIENTE MZA 5\n'
-                'ZONA INDUSTRIAL TIZAYUCA, C.P. 43800\n'
-                'TIZAYUCA, HIDALGO',
+                '${ticket.companyName}\n'
+                'RFC: ${ticket.companyRfc}\n'
+                '${ticket.companyAddress}',
                 style: const pw.TextStyle(fontSize: 7),
               ),
             ),
@@ -118,37 +103,29 @@ class OrderTicketService {
         pw.Row(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  _line('Fecha', _dateTime(header.openedAt)),
-                  _line('Bodega', 'Tizayuca'),
-                  _line('Ruta', header.route?.toString() ?? ''),
-                ],
-              ),
-            ),
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  _line('Empleado', ''),
-                  _line('Operacion', 'PREVENTA'),
-                  _line('Entrega', _date(header.deliveryDate)),
-                ],
-              ),
-            ),
+            pw.Expanded(child: _line('Fecha de preventa', ticket.presaleDate)),
+            pw.Expanded(child: _line('Empleado', ticket.employeeName)),
+            pw.Expanded(child: _line('Fecha de entrega', ticket.deliveryDate)),
           ],
         ),
         _separator(),
         _title('CLIENTE'),
         pw.SizedBox(height: 4),
         pw.Text(
-          '${header.clientCode}   ${_text(client['business_name'])}',
+          '${ticket.clientCode}   ${ticket.businessName}',
           style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 4),
-        pw.Text(_clientAddress(client), style: const pw.TextStyle(fontSize: 8)),
+        if (ticket.clientName.isNotEmpty)
+          pw.Text(
+            'Nombre: ${ticket.clientName}',
+            style: const pw.TextStyle(fontSize: 8),
+          ),
+        if (ticket.clientAddress.isNotEmpty)
+          pw.Text(
+            'Domicilio: ${ticket.clientAddress}',
+            style: const pw.TextStyle(fontSize: 8),
+          ),
         _separator(),
         _title('PRODUCTOS'),
         pw.SizedBox(height: 5),
@@ -176,28 +153,23 @@ class OrderTicketService {
             ],
           ),
         ),
-        if (deliveryObservation.isNotEmpty) ...[
+        if (ticket.deliveryObservation.isNotEmpty) ...[
           _separator(),
-          _title('OBSERVACIONES'),
+          _title('OBSERVACIONES DE ENTREGA'),
           pw.SizedBox(height: 4),
           pw.Text(
-            deliveryObservation,
+            ticket.deliveryObservation,
             style: const pw.TextStyle(fontSize: 8),
             textAlign: pw.TextAlign.left,
           ),
         ],
         _separator(),
-        pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Expanded(
-              child: _footer('QUEJAS / SUGERENCIAS', 'TEL: (55) 5889 4200'),
-            ),
-            pw.Expanded(
-              child: _footer('NOTA DE VENTA', 'CI_NOTAVENTA NotVtaCIRSA'),
-            ),
-          ],
+        _footer(
+          'Quejas o aclaraciones:',
+          OrderTicketData.complaintPhoneDisplay,
         ),
+        pw.SizedBox(height: 5),
+        _center('Gracias por su preferencia'),
         _separator(),
         pw.Container(
           alignment: pw.Alignment.center,
@@ -209,7 +181,9 @@ class OrderTicketService {
           ),
         ),
         pw.SizedBox(height: 6),
-        _center('Pedido ${reference.orderSeries}-${reference.orderFolio}'),
+        _center(
+          'Pedido ${ticket.reference.orderSeries}-${ticket.reference.orderFolio}',
+        ),
       ],
     );
   }
@@ -333,22 +307,6 @@ class OrderTicketService {
     );
   }
 
-  String _clientAddress(Map<String, dynamic> client) {
-    for (final key in ['address', 'street', 'business_address']) {
-      final value = _text(client[key]);
-      if (value.isNotEmpty) return value;
-    }
-    return '';
-  }
-
-  String _date(DateTime value) {
-    return value.toIso8601String().substring(0, 10);
-  }
-
-  String _dateTime(DateTime value) {
-    return value.toIso8601String().replaceFirst('T', ' ').substring(0, 19);
-  }
-
   String _money(num value) {
     return '\$${value.toStringAsFixed(2)}';
   }
@@ -356,9 +314,5 @@ class OrderTicketService {
   String _qty(num value) {
     if (value == value.truncateToDouble()) return value.toStringAsFixed(0);
     return value.toString();
-  }
-
-  String _text(Object? value) {
-    return value?.toString().trim() ?? '';
   }
 }

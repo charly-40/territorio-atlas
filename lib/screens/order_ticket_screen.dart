@@ -3,21 +3,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../models/order_capture.dart';
-import '../services/order_persistence_gateway.dart';
+import '../models/order_ticket.dart';
 import '../services/order_ticket_service.dart';
 
 class OrderTicketScreen extends StatefulWidget {
-  final PersistedOrderReference reference;
-  final CalculatedOrder order;
-  final Map<String, dynamic> client;
-  final String deliveryObservation;
+  final OrderTicketData ticket;
 
   const OrderTicketScreen({
     super.key,
-    required this.reference,
-    required this.order,
-    required this.client,
-    required this.deliveryObservation,
+    required this.ticket,
   });
 
   @override
@@ -42,7 +36,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
       await _ticketService.printTicket(
         file,
         jobName:
-            'Pedido ${widget.reference.orderSeries}-${widget.reference.orderFolio}',
+            'Pedido ${widget.ticket.reference.orderSeries}-${widget.ticket.reference.orderFolio}',
       );
     });
   }
@@ -56,10 +50,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
 
     try {
       final file = await _ticketService.createTicketPdf(
-        reference: widget.reference,
-        order: widget.order,
-        client: widget.client,
-        deliveryObservation: widget.deliveryObservation,
+        ticket: widget.ticket,
       );
       await action(file);
     } catch (error) {
@@ -78,7 +69,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final observation = widget.deliveryObservation.trim();
+    final observation = widget.ticket.deliveryObservation.trim();
     return Scaffold(
       backgroundColor: page,
       appBar: AppBar(
@@ -158,13 +149,13 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
   }
 
   Widget _receipt(String observation) {
-    final header = widget.order.draft.header;
-    final totals = widget.order.totals;
-    final totalUnits = widget.order.lines.fold<num>(
+    final ticket = widget.ticket;
+    final totals = ticket.order.totals;
+    final totalUnits = ticket.order.lines.fold<num>(
       0,
       (sum, lineItem) => sum + lineItem.draftLine.unitQuantity,
     );
-    final totalPieces = widget.order.lines.fold<int>(
+    final totalPieces = ticket.order.lines.fold<int>(
       0,
       (sum, lineItem) => sum + lineItem.draftLine.pieceQuantity,
     );
@@ -189,26 +180,12 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
             children: [
               Image.asset('assets/app_icon.png', width: 78, height: 78),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Territorio\nAtlas',
-                  style: TextStyle(
-                    color: green,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    height: 0.95,
-                  ),
-                ),
-              ),
-              const Expanded(
-                flex: 2,
-                child: Text(
-                  'EMBOTELLADORA MEXICANA SA DE CV\n'
-                  'RFC: EME800507TB3\n\n'
-                  'EJE ORIENTE PONIENTE MZA 5\n'
-                  'ZONA INDUSTRIAL TIZAYUCA, C.P. 43800\n'
-                  'TIZAYUCA, HIDALGO',
-                  style: TextStyle(fontSize: 12, height: 1.25),
+                  '${ticket.companyName}\n'
+                  'RFC: ${ticket.companyRfc}\n'
+                  '${ticket.companyAddress}',
+                  style: const TextStyle(fontSize: 12, height: 1.25),
                 ),
               ),
             ],
@@ -217,15 +194,16 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
           Wrap(
             runSpacing: 16,
             children: [
-              _fact(Icons.calendar_month, 'Fecha', _dateTime(header.openedAt)),
-              _fact(Icons.person_outline, 'Empleado', ''),
-              _fact(Icons.warehouse_outlined, 'Bodega', 'Tizayuca'),
-              _fact(Icons.assignment_outlined, 'Operacion', 'PREVENTA'),
-              _fact(Icons.route_outlined, 'Ruta', header.route?.toString() ?? ''),
+              _fact(
+                Icons.calendar_month,
+                'Fecha de preventa',
+                ticket.presaleDate,
+              ),
+              _fact(Icons.person_outline, 'Empleado', ticket.employeeName),
               _fact(
                 Icons.local_shipping_outlined,
-                'Entrega',
-                _date(header.deliveryDate),
+                'Fecha de entrega',
+                ticket.deliveryDate,
               ),
             ],
           ),
@@ -233,28 +211,36 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
           _sectionTitle(Icons.person_outline, 'CLIENTE', blue),
           const SizedBox(height: 8),
           Text(
-            '${header.clientCode}   ${_text(widget.client['business_name'])}',
+            '${ticket.clientCode}   ${ticket.businessName}',
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.location_on_outlined, color: blue, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _clientAddress(),
-                  style: const TextStyle(fontSize: 13),
+          if (ticket.clientName.isNotEmpty) ...[
+            Text(
+              'Nombre: ${ticket.clientName}',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (ticket.clientAddress.isNotEmpty)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.location_on_outlined, color: blue, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Domicilio: ${ticket.clientAddress}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           _divider(),
           _sectionTitle(Icons.inventory_2_outlined, 'PRODUCTOS', green),
           const SizedBox(height: 12),
           _productHeader(),
-          ...widget.order.lines.map(_productRow),
+          ...ticket.order.lines.map(_productRow),
           _divider(),
           Container(
             decoration: BoxDecoration(
@@ -284,29 +270,26 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
           ),
           if (observation.isNotEmpty) ...[
             _divider(),
-            _sectionTitle(Icons.chat_bubble_outline, 'OBSERVACIONES', blue),
+            _sectionTitle(
+              Icons.chat_bubble_outline,
+              'OBSERVACIONES DE ENTREGA',
+              blue,
+            ),
             const SizedBox(height: 8),
             Text(observation, style: const TextStyle(fontSize: 13)),
           ],
           _divider(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _footerBlock(
-                  Icons.phone_outlined,
-                  'QUEJAS / SUGERENCIAS',
-                  'TEL: (55) 5889 4200',
-                ),
-              ),
-              Expanded(
-                child: _footerBlock(
-                  Icons.description_outlined,
-                  'NOTA DE VENTA',
-                  'CI_NOTAVENTA NotVtaCIRSA',
-                ),
-              ),
-            ],
+          _footerBlock(
+            Icons.phone_outlined,
+            'Quejas o aclaraciones:',
+            OrderTicketData.complaintPhoneDisplay,
+          ),
+          const SizedBox(height: 14),
+          const Center(
+            child: Text(
+              'Gracias por su preferencia',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(height: 18),
           Container(
@@ -457,22 +440,6 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
     );
   }
 
-  String _clientAddress() {
-    for (final key in ['address', 'street', 'business_address']) {
-      final value = _text(widget.client[key]);
-      if (value.isNotEmpty) return value;
-    }
-    return '';
-  }
-
-  String _date(DateTime value) {
-    return value.toIso8601String().substring(0, 10);
-  }
-
-  String _dateTime(DateTime value) {
-    return value.toIso8601String().replaceFirst('T', ' ').substring(0, 19);
-  }
-
   String _money(num value) {
     return '\$${value.toStringAsFixed(2)}';
   }
@@ -480,10 +447,6 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
   String _qty(num value) {
     if (value == value.truncateToDouble()) return value.toStringAsFixed(0);
     return value.toString();
-  }
-
-  String _text(Object? value) {
-    return value?.toString().trim() ?? '';
   }
 }
 

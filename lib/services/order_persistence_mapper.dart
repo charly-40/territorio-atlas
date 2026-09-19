@@ -100,10 +100,10 @@ class OrderPersistenceMapper {
               'PEDCTED_CANTPREV_UNI': line.quantity.saleUnitQuantity,
               'PEDCTED_CANTPREV_PZA': line.quantity.capturedPieces,
               'PEDCTED_CANTIDAD': line.quantity.effectiveQuantity,
-              'PEDCTED_CANTMULT': _froidCantMult(
+              'PEDCTED_CANTMULT': _cantMultFor(
+                line: line,
                 capturedUnits: capturedUnits,
                 capturedPieces: capturedPieces,
-                multiplier: line.draftLine.multiplier,
               ),
               'PEDCTED_COSTO': costParts.cost,
               'PEDCTED_COSTOLISTAAI': costParts.listCostAi,
@@ -199,6 +199,22 @@ class OrderPersistenceMapper {
   }) {
     if (capturedUnits == 0 && capturedPieces > 0) return 0;
     return multiplier;
+  }
+
+  num _cantMultFor({
+    required CalculatedOrderLine line,
+    required num capturedUnits,
+    required int capturedPieces,
+  }) {
+    final comboQuantity = line.comboConfiguredUnitQuantity;
+    if (comboQuantity != null && comboQuantity.isFinite && comboQuantity > 0) {
+      return comboQuantity;
+    }
+    return _froidCantMult(
+      capturedUnits: capturedUnits,
+      capturedPieces: capturedPieces,
+      multiplier: line.draftLine.multiplier,
+    );
   }
 
   String _dateOnly(DateTime date) {

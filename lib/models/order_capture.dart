@@ -231,12 +231,14 @@ class ComboLineApplication {
   final num effectiveUnitPrice;
   final int comboTimes;
   final num appliedPieces;
+  final num? configuredUnitQuantity;
 
   const ComboLineApplication({
     required this.folio,
     required this.effectiveUnitPrice,
     required this.comboTimes,
     this.appliedPieces = 0,
+    this.configuredUnitQuantity,
   });
 }
 
@@ -285,6 +287,7 @@ class CalculatedOrderLine {
   final num netTotal;
   final String? comboFolio;
   final int comboTimes;
+  final num? comboConfiguredUnitQuantity;
   final String saleType;
 
   const CalculatedOrderLine({
@@ -298,6 +301,7 @@ class CalculatedOrderLine {
     required this.netTotal,
     required this.comboFolio,
     required this.comboTimes,
+    this.comboConfiguredUnitQuantity,
     required this.saleType,
   });
 }
