@@ -32,13 +32,41 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
   String? _message;
 
   Future<void> _printPdf() async {
+    TicketPrintResult? printResult;
     await _withTicketFile((file) async {
-      await _ticketService.printTicket(
+      printResult = await _ticketService.printTicket(
         file,
         jobName:
             'Pedido ${widget.ticket.reference.orderSeries}-${widget.ticket.reference.orderFolio}',
       );
     });
+    if (!mounted || printResult != TicketPrintResult.completed) return;
+
+    final continueToTracking = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('¿Se imprimió correctamente?'),
+          content: const Text(
+            'Verifica que el ticket haya salido físicamente de la impresora.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('NO, REINTENTAR'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('SÍ, CONTINUAR'),
+            ),
+          ],
+        );
+      },
+    );
+    if (continueToTracking == true && mounted) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _withTicketFile(Future<void> Function(File file) action) async {
@@ -205,6 +233,7 @@ class _OrderTicketScreenState extends State<OrderTicketScreen> {
                 'Fecha de entrega',
                 ticket.deliveryDate,
               ),
+              _fact(Icons.alt_route, 'Ruta', ticket.routeCode),
             ],
           ),
           _divider(),

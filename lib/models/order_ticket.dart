@@ -11,6 +11,7 @@ class OrderTicketData {
   final String companyAddress;
   final String presaleDate;
   final String deliveryDate;
+  final String routeCode;
   final String employeeName;
   final String clientCode;
   final String businessName;
@@ -26,6 +27,7 @@ class OrderTicketData {
     required this.companyAddress,
     required this.presaleDate,
     required this.deliveryDate,
+    required this.routeCode,
     required this.employeeName,
     required this.clientCode,
     required this.businessName,

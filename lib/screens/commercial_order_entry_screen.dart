@@ -50,10 +50,8 @@ class _CommercialOrderEntryScreenState
   static const Color _orderWarningInk = Color(0xFFFFD78A);
   static const Color _orderError = Color(0xFFFF7B72);
 
-  static const _storageRootCandidates = [
-    '/storage/emulated/0/Froid',
-    '/storage/emulated/0/froid',
-  ];
+  static const _storageRootCandidates =
+      CommercialDatabaseLocator.standardStorageRoots;
 
   static const _productFilterKinds = [
     _ProductFilterKind.all,
@@ -1142,13 +1140,12 @@ class _CommercialOrderEntryScreenState
         _loading = false;
       });
       if (ticket != null) {
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => OrderTicketScreen(
-              ticket: ticket,
-            ),
-          ),
+        final ticketPrinted = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => OrderTicketScreen(ticket: ticket)),
         );
+        if (ticketPrinted == true && mounted) {
+          Navigator.of(context).pop(true);
+        }
       }
     } catch (error) {
       if (result == null) {

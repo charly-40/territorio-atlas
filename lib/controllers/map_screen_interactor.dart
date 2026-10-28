@@ -2,17 +2,25 @@ import 'package:latlong2/latlong.dart';
 import '../controllers/map_controller.dart';
 import '../services/client_repository.dart';
 import '../services/client_service.dart';
+import '../services/client_coordinate_update_service.dart';
 import '../services/daily_tracking_service.dart';
 import '../services/offline_map_service.dart';
 import '../services/session_repository.dart';
 
 class MapScreenInteractor {
   final MapControllerLogic logic;
-  final ClientService _clientService = ClientService();
+  final ClientService _clientService;
+  final ClientCoordinateUpdateService _coordinateUpdateService;
   final ClientRepository _clientRepository = ClientRepository();
   final SessionRepository _sessionRepository = SessionRepository();
 
-  MapScreenInteractor(this.logic);
+  MapScreenInteractor(
+    this.logic, {
+    ClientService? clientService,
+    ClientCoordinateUpdateService? coordinateUpdateService,
+  }) : _clientService = clientService ?? ClientService(),
+       _coordinateUpdateService =
+           coordinateUpdateService ?? ClientCoordinateUpdateService();
 
   Future<void> resetDailyVisits() async {
     await DailyTrackingService.clearDailyTracking();
@@ -63,10 +71,34 @@ class MapScreenInteractor {
     final oldClient = await _clientRepository.getClientById(clientId);
     if (oldClient == null) return null;
 
-    await _clientService.updateClient(clientId, {
-      'lat': target.latitude,
-      'lng': target.longitude,
-    });
+    final clientCode = oldClient['external_id']?.toString().trim() ?? '';
+    final addressCode =
+        oldClient['external_branch_id']?.toString().trim() ?? '';
+    if (clientCode.isNotEmpty && addressCode.isNotEmpty) {
+      final routeCode = oldClient['route']?.toString().trim() ?? '';
+      if (routeCode.isEmpty) {
+        throw const ClientCoordinateException(
+          'No se puede localizar la base FROID sin la ruta del cliente.',
+        );
+      }
+      await _coordinateUpdateService.updateFroidCoordinatesForRoute(
+        routeCode: routeCode,
+        clientCode: clientCode,
+        addressCode: addressCode,
+        latitude: target.latitude,
+        longitude: target.longitude,
+      );
+      await _coordinateUpdateService.savePendingCoordinates(
+        clientId: clientId,
+        latitude: target.latitude,
+        longitude: target.longitude,
+      );
+    } else {
+      await _clientService.updateClient(clientId, {
+        'lat': target.latitude,
+        'lng': target.longitude,
+      });
+    }
 
     await logic.loadClients();
 

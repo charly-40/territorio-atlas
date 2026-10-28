@@ -8,6 +8,8 @@ import 'package:pdf/widgets.dart' as pw;
 import '../models/order_capture.dart';
 import '../models/order_ticket.dart';
 
+enum TicketPrintResult { completed, cancelled }
+
 class OrderTicketService {
   static const MethodChannel _printChannel = MethodChannel(
     'tracker_osm/order_print',
@@ -47,7 +49,10 @@ class OrderTicketService {
     return file;
   }
 
-  Future<void> printTicket(File file, {required String jobName}) async {
+  Future<TicketPrintResult> printTicket(
+    File file, {
+    required String jobName,
+  }) async {
     if (!Platform.isAndroid) {
       throw UnsupportedError(
         'La impresion directa solo esta disponible en Android.',
@@ -61,8 +66,15 @@ class OrderTicketService {
         'jobName': jobName,
       },
     );
-    if (result?['status'] != 'launched') {
-      throw Exception(result?['message'] ?? 'No se pudo iniciar la impresion.');
+    switch (result?['status']) {
+      case 'completed':
+        return TicketPrintResult.completed;
+      case 'cancelled':
+        return TicketPrintResult.cancelled;
+      default:
+        throw Exception(
+          result?['message'] ?? 'No se pudo completar la impresion.',
+        );
     }
   }
 
@@ -106,6 +118,7 @@ class OrderTicketService {
             pw.Expanded(child: _line('Fecha de preventa', ticket.presaleDate)),
             pw.Expanded(child: _line('Empleado', ticket.employeeName)),
             pw.Expanded(child: _line('Fecha de entrega', ticket.deliveryDate)),
+            pw.Expanded(child: _line('Ruta', ticket.routeCode)),
           ],
         ),
         _separator(),

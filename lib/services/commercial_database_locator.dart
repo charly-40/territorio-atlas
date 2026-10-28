@@ -102,6 +102,11 @@ class CommercialDatabaseLocationResult {
 }
 
 class CommercialDatabaseLocator {
+  static const standardStorageRoots = [
+    '/storage/emulated/0/Froid',
+    '/storage/emulated/0/froid',
+  ];
+
   final String storageRoot;
 
   const CommercialDatabaseLocator({required this.storageRoot});

@@ -409,6 +409,8 @@ class MapScreenController extends ChangeNotifier {
         final moved = await moveClient(clientId, point);
         onEvent?.call('Ubicación del cliente actualizada');
         if (!moved) return;
+      } catch (error) {
+        onEvent?.call('No se pudo actualizar la ubicacion: $error');
       } finally {
         viewState.stopMoveClient();
       }

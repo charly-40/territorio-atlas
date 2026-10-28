@@ -725,6 +725,24 @@ class ClientService {
             _preserveAtlasOwnedClientResources(importRow, existingClient!);
           }
 
+          final pendingCoordinates = await txn.query(
+            'pending_client_coordinates',
+            columns: ['latitude', 'longitude'],
+            where:
+                'client_id = ? AND external_id = ? AND external_branch_id = ? AND status = ?',
+            whereArgs: [
+              existingClientId,
+              externalId,
+              externalBranchId,
+              'pending',
+            ],
+            limit: 1,
+          );
+          if (pendingCoordinates.isNotEmpty) {
+            importRow['lat'] = pendingCoordinates.first['latitude'];
+            importRow['lng'] = pendingCoordinates.first['longitude'];
+          }
+
           await txn.update(
             'clients',
             importRow,
@@ -745,15 +763,11 @@ class ClientService {
         }
 
         if (shouldMarkVisited) {
-          await txn.insert(
-            'daily_route_tracking',
-            {
-              'date': today,
-              'frequency': freq,
-              'client_id': clientId,
-            },
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
+          await txn.insert('daily_route_tracking', {
+            'date': today,
+            'frequency': freq,
+            'client_id': clientId,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
         }
       }
     });

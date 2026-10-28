@@ -5,7 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
-  static const int currentSchemaVersion = 21;
+  static const int currentSchemaVersion = 22;
   static const List<String> currentCriticalTables = [
     'clients',
     'sessions',
@@ -18,6 +18,7 @@ class DatabaseHelper {
     'phone_directory',
     'ta_client_observations',
     'ta_order_delivery_observations',
+    'pending_client_coordinates',
   ];
   static Database? _database;
 
@@ -137,6 +138,7 @@ class DatabaseHelper {
     await _createPhoneDirectoryTable(db);
     await _createTaClientObservationsTable(db);
     await _createTaOrderDeliveryObservationsTable(db);
+    await _ensurePendingClientCoordinatesSchema(db);
 
     await db.execute('''
       CREATE TABLE change_log (
@@ -515,6 +517,10 @@ class DatabaseHelper {
       await _ensureTaOrderDeliveryObservationsSchema(db);
     }
 
+    if (oldVersion < 22) {
+      await _ensurePendingClientCoordinatesSchema(db);
+    }
+
     await _ensureCriticalSchema(db);
   }
 
@@ -529,6 +535,7 @@ class DatabaseHelper {
       await _ensurePhoneDirectorySchema(db);
       await _ensureTaClientObservationsSchema(db);
       await _ensureTaOrderDeliveryObservationsSchema(db);
+      await _ensurePendingClientCoordinatesSchema(db);
     } catch (e, stack) {
       debugPrint('Database schema repair failed: $e');
       debugPrintStack(stackTrace: stack);
@@ -961,6 +968,28 @@ class DatabaseHelper {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_ta_order_delivery_observations_client
       ON ta_order_delivery_observations(external_id, external_branch_id)
+    ''');
+  }
+
+  Future<void> _ensurePendingClientCoordinatesSchema(
+    DatabaseExecutor db,
+  ) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS pending_client_coordinates (
+        client_id INTEGER PRIMARY KEY,
+        external_id TEXT NOT NULL,
+        external_branch_id TEXT NOT NULL,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        captured_at TEXT NOT NULL,
+        confirmed_at TEXT,
+        FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_pending_client_coordinates_identity
+      ON pending_client_coordinates(external_id, external_branch_id, status)
     ''');
   }
 

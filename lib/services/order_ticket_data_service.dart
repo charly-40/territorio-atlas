@@ -41,6 +41,7 @@ class OrderTicketDataService {
         ]),
         presaleDate: _date(header['PEDCTE_FECHAVTA']),
         deliveryDate: _date(header['PEDCTE_FECHAPRO']),
+        routeCode: calculatedOrder.draft.header.route?.toString() ?? '',
         employeeName: _text(params['CFGEPL_NOMBRE']),
         clientCode: _text(header['CTECLI_CODIGO_K']),
         businessName: _text(header['CTECLI_DENCOMERCIA']),

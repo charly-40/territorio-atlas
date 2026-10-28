@@ -6,11 +6,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
+import android.print.PrintJob
 import android.print.PrintManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -52,7 +55,7 @@ class MainActivity : FlutterActivity() {
                     "printPdf" -> {
                         val path = call.argument<String>("path")
                         val jobName = call.argument<String>("jobName")
-                        result.success(printPdf(path, jobName))
+                        printPdf(path, jobName, result)
                     }
                     else -> result.notImplemented()
                 }
@@ -117,14 +120,20 @@ class MainActivity : FlutterActivity() {
         startActivity(intent)
     }
 
-    private fun printPdf(path: String?, jobName: String?): Map<String, String> {
+    private fun printPdf(
+        path: String?,
+        jobName: String?,
+        result: MethodChannel.Result
+    ) {
         if (path.isNullOrBlank()) {
-            return failure("Ruta PDF vacia.")
+            result.success(failure("Ruta PDF vacia."))
+            return
         }
 
         val pdfFile = File(path)
         if (!pdfFile.exists()) {
-            return failure("PDF no encontrado.")
+            result.success(failure("PDF no encontrado."))
+            return
         }
 
         return try {
@@ -134,15 +143,37 @@ class MainActivity : FlutterActivity() {
                 .setMediaSize(mediaSize)
                 .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
                 .build()
-            printManager.print(
+            val printJob = printManager.print(
                 jobName?.takeIf { it.isNotBlank() } ?: "Ticket pedido",
                 PdfDocumentAdapter(pdfFile),
                 attributes
             )
-            mapOf("status" to "launched", "message" to "Impresion iniciada.")
+            awaitPrintCompletion(printJob, result)
         } catch (error: Exception) {
-            failure(error.message ?: "No se pudo iniciar la impresion.")
+            result.success(failure(error.message ?: "No se pudo iniciar la impresion."))
         }
+    }
+
+    private fun awaitPrintCompletion(
+        printJob: PrintJob,
+        result: MethodChannel.Result
+    ) {
+        val handler = Handler(Looper.getMainLooper())
+        fun checkStatus() {
+            when {
+                printJob.isCompleted -> result.success(
+                    mapOf("status" to "completed", "message" to "Impresion completada.")
+                )
+                printJob.isCancelled -> result.success(
+                    mapOf("status" to "cancelled", "message" to "Impresion cancelada.")
+                )
+                printJob.isFailed -> result.success(
+                    failure("No se pudo completar la impresion.")
+                )
+                else -> handler.postDelayed({ checkStatus() }, 250)
+            }
+        }
+        checkStatus()
     }
 
     private fun failure(message: String): Map<String, String> {

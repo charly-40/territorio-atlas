@@ -24,10 +24,8 @@ class NoSaleVisitScreen extends StatefulWidget {
 }
 
 class _NoSaleVisitScreenState extends State<NoSaleVisitScreen> {
-  static const _storageRootCandidates = [
-    '/storage/emulated/0/Froid',
-    '/storage/emulated/0/froid',
-  ];
+  static const _storageRootCandidates =
+      CommercialDatabaseLocator.standardStorageRoots;
 
   bool _loading = true;
   bool _saving = false;

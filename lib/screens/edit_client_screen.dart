@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../controllers/edit_client_controller.dart';
 import '../controllers/edit_client_coordinator.dart';
 import '../services/client_share_service.dart';
+import '../services/client_coordinate_update_service.dart';
 
 class EditClientScreen extends StatefulWidget {
   final int clientId;
@@ -32,6 +33,10 @@ class _EditClientScreenState extends State<EditClientScreen> {
   final _obsController = TextEditingController();
   double? _latitude;
   double? _longitude;
+  bool _capturingCoordinates = false;
+  bool _coordinatesPending = false;
+  final ClientCoordinateUpdateService _coordinateService =
+      ClientCoordinateUpdateService();
 
   @override
   void initState() {
@@ -93,8 +98,43 @@ class _EditClientScreenState extends State<EditClientScreen> {
     _obsController.text = data['ta_observation'] ?? '';
     _latitude = _asDouble(data['lat']);
     _longitude = _asDouble(data['lng']);
+    _coordinatesPending = await _coordinateService.hasPendingCoordinates(
+      widget.clientId,
+    );
 
     setState(() {});
+  }
+
+  Future<void> _captureCoordinates() async {
+    setState(() => _capturingCoordinates = true);
+    try {
+      final position = await _coordinateService.captureCurrentPosition();
+      await _coordinateService.savePendingCoordinates(
+        clientId: widget.clientId,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+        _coordinatesPending = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Coordenadas guardadas localmente; pendientes de confirmación de FROG.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se actualizaron las coordenadas: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _capturingCoordinates = false);
+    }
   }
 
   double? _asDouble(dynamic value) {
@@ -338,6 +378,31 @@ class _EditClientScreenState extends State<EditClientScreen> {
                   labelText: 'Observaciones TA',
                 ),
               ),
+              const Divider(),
+              OutlinedButton.icon(
+                onPressed: _capturingCoordinates ? null : _captureCoordinates,
+                icon: _capturingCoordinates
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
+                label: Text(
+                  _capturingCoordinates
+                      ? 'Obteniendo ubicación…'
+                      : 'Actualizar coordenadas desde GPS',
+                ),
+              ),
+              if (_latitude != null && _longitude != null)
+                Text(
+                  'GPS: ${_latitude!.toStringAsFixed(6)}, ${_longitude!.toStringAsFixed(6)}',
+                ),
+              if (_coordinatesPending)
+                const Text(
+                  'Pendiente de confirmación del sistema central',
+                  style: TextStyle(color: Colors.deepOrange),
+                ),
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: _save,

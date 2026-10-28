@@ -17,17 +17,11 @@ class ProductCodeNormalizer {
 
   NormalizedProductCode normalize(String productCode) {
     final original = productCode.trim();
-    if (original.length > 4 && original.startsWith('1')) {
-      final candidate = original.substring(1);
-      if (int.tryParse(candidate) != null) {
-        return NormalizedProductCode(
-          originalCode: original,
-          baseCode: candidate,
-          variantCode: original.substring(0, 1),
-        );
-      }
-    }
-
+    // PRODUC_CODIGO_K is the commercial identity used by FROID in its
+    // product, multiples and price-list tables.  A leading "1" is not a
+    // variant marker: for example, 15105 and 5105 are distinct products.
+    // Keep the code intact so callers that use baseCode (including pricing)
+    // never query a different commercial product.
     return NormalizedProductCode(
       originalCode: original,
       baseCode: original,
