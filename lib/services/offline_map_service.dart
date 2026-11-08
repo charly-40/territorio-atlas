@@ -6,6 +6,10 @@ import 'package:tracker_osm/dao/client_dao.dart';
 import 'operation_context_service.dart';
 
 class OfflineMapService {
+  static Future<TileDeletionResult> deleteOfflineMaps() {
+    return TileDownloadService.deleteOfflineTiles();
+  }
+
   /// Descarga el mapa completo de una ruta
   static Future<void> downloadRouteMap(
     int route,

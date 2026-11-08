@@ -14,6 +14,56 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen> {
   final OfflineMapsController _controller = OfflineMapsController();
 
   @override
+  void initState() {
+    super.initState();
+    _controller.refreshOfflineTileCount();
+  }
+
+  Future<void> _confirmAndDeleteOfflineMaps() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Eliminar todos los mapas offline?'),
+        content: const Text(
+          'Se eliminarán los mapas descargados y almacenados en este '
+          'dispositivo. Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Eliminar mapas'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    try {
+      final result = await _controller.deleteOfflineMaps();
+      if (!mounted || result == null) return;
+
+      final message = result.failed == 0
+          ? 'Se eliminaron ${result.deleted} mosaicos offline.'
+          : 'Se eliminaron ${result.deleted} mosaicos; '
+                '${result.failed} no se pudieron eliminar.';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudieron eliminar los mapas: $error')),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
@@ -84,7 +134,7 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen> {
 
                       label: const Text('Descargar mapa offline'),
 
-                      onPressed: route == null
+                      onPressed: route == null || _controller.busy
                           ? null
                           : () async {
                               await _controller.downloadRouteMap(route);
@@ -95,24 +145,59 @@ class _OfflineMapsScreenState extends State<OfflineMapsScreen> {
 
                 const SizedBox(height: 24),
 
-                if (_controller.downloading)
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.delete_forever),
+                    label: const Text('Eliminar mapas offline'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                      side: BorderSide(color: Colors.red.shade700),
+                    ),
+                    onPressed: _controller.busy
+                        ? null
+                        : _confirmAndDeleteOfflineMaps,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  _controller.installedTileCount == null
+                      ? 'Consultando mapas offline...'
+                      : _controller.installedTileCount == 0
+                      ? 'No hay mapas offline instalados.'
+                      : 'Mosaicos offline instalados: '
+                            '${_controller.installedTileCount}',
+                ),
+
+                if (_controller.busy)
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
 
                     children: [
-                      const Text('Descargando mapa...'),
-
-                      const SizedBox(height: 12),
-
-                      LinearProgressIndicator(
-                        value: _controller.total == 0
-                            ? null
-                            : _controller.progress / _controller.total,
+                      Text(
+                        _controller.deleting
+                            ? 'Eliminando mapas offline...'
+                            : 'Descargando mapa...',
                       ),
 
                       const SizedBox(height: 12),
 
-                      Text('${_controller.progress} / ${_controller.total}'),
+                      if (_controller.downloading)
+                        LinearProgressIndicator(
+                          value: _controller.total == 0
+                              ? null
+                              : _controller.progress / _controller.total,
+                        )
+                      else
+                        const LinearProgressIndicator(),
+
+                      const SizedBox(height: 12),
+
+                      if (_controller.downloading)
+                        Text('${_controller.progress} / ${_controller.total}'),
                     ],
                   ),
               ],

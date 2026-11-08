@@ -51,6 +51,13 @@ class _ReplayScreenState extends State<ReplayScreen> {
               ),
               children: [
                 TileLayer(
+                  tileProvider: NetworkTileProvider(
+                    headers: {
+                      'Referer': 'https://www.openstreetmap.org/',
+                      'User-Agent':
+                          'TerritorioAtlas/1.1.1 (contact: jcvv40@gmail.com)',
+                    },
+                  ),
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.example.tracker_osm',
                 ),

@@ -6,7 +6,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:path_provider/path_provider.dart';
 
 class LocalTileProvider extends TileProvider {
-  final NetworkTileProvider _network = NetworkTileProvider();
+  final NetworkTileProvider _network = NetworkTileProvider(
+    headers: {
+      'Referer': 'https://www.openstreetmap.org/',
+      'User-Agent': 'TerritorioAtlas/1.1.1 (contact: jcvv40@gmail.com)',
+    },
+  );
 
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
